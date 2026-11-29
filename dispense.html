@@ -184,7 +184,7 @@
     S.pin = p; $('lgBtn').disabled = true; $('lgMsg').textContent = 'กำลังตรวจสอบ…';
     fetchData(true).then(function (ok) {
       $('lgBtn').disabled = false;
-      if (ok) { saveAuth(); $('login').classList.add('hidden'); $('lgMsg').textContent = ''; startTimer(); }
+      if (ok) { saveAuth(); $('login').classList.add('hidden'); $('lgMsg').textContent = ''; startTimer(); if (S.mode === 'all') runSearch(); }
     });
   });
   $('pin').addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); });
@@ -195,7 +195,7 @@
     S.busy = true; $('btnRefresh').classList.add('spin');
     if (!S.rows.length && !fromLogin) $('list').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
     var d = $('dFrom').value || today();
-    var url = API + '?action=getDispenseView&pin=' + encodeURIComponent(S.pin) + (S.mode === 'all' ? '&q=' + encodeURIComponent(S.q.trim()) : '&from=' + d + '&to=' + d) + (force ? '&force=1' : '') + '&_=' + Date.now();
+    var url = API + '?action=getDispenseView&pin=' + encodeURIComponent(S.pin) + (S.mode === 'all' && !fromLogin ? '&q=' + encodeURIComponent(S.q.trim()) : '&from=' + d + '&to=' + d) + (force ? '&force=1' : '') + '&_=' + Date.now();
     return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
       S.busy = false; $('btnRefresh').classList.remove('spin');
       if (j.status !== 'ok') {
@@ -320,8 +320,9 @@
 
   // ── เริ่ม ──
   $('dFrom').value = today(); $('dFrom').max = today();
+  if (location.hash === '#all') { S.mode = 'all'; [].forEach.call($('seg').children, function (x) { x.classList.toggle('on', x.getAttribute('data-m') === 'all'); }); $('daterow').classList.add('hidden'); $('q').placeholder = 'เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN แล้วกด Enter'; }
   var a = loadAuth();
-  if (a) { S.pin = a.pin; $('login').classList.add('hidden'); fetchData(false).then(function (ok) { if (ok) startTimer(); }); }
+  if (a) { S.pin = a.pin; $('login').classList.add('hidden'); if (S.mode === 'all') { runSearch(); startTimer(); } else fetchData(false).then(function (ok) { if (ok) startTimer(); }); }
   else setTimeout(function () { $('pin').focus(); }, 100);
 })();
 </script>
