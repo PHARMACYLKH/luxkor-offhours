@@ -41,6 +41,10 @@
   .search input { width: 100%; height: 40px; border: 1.5px solid var(--line); border-radius: 12px; padding: 0 12px 0 36px; background: #fff; outline: none; transition: border-color .2s; }
   .search input:focus { border-color: var(--g); }
   .search svg { position: absolute; left: 11px; top: 11px; color: var(--mut); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--gl); border-radius: 12px; padding: 3px; }
+  .seg button { border: 0; background: transparent; color: var(--g); border-radius: 10px; height: 32px; cursor: pointer; font-weight: 600; transition: all .2s; }
+  .seg button.on { background: var(--g); color: #fff; }
+  .hint { font-size: 12px; color: var(--au); margin: 0 2px 10px; }
   .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chip { flex: none; border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; transition: all .2s; }
@@ -54,6 +58,9 @@
   .stat b { display: block; font-size: 20px; color: var(--g); }
   .stat span { font-size: 12px; color: var(--mut); }
   .stat.red b { color: var(--red); }
+  .live { color: #1f9d55; animation: pl 2s infinite; }
+  @keyframes pl { 50% { opacity: .3; } }
+  .card.new { box-shadow: 0 0 0 2px var(--au); }
   .meta { font-size: 12px; color: var(--mut); margin: 0 2px 10px; display: flex; justify-content: space-between; gap: 8px; }
 
   .card { background: #fff; border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 10px; overflow: hidden; animation: fi .25s ease both; }
@@ -128,7 +135,8 @@
     </button>
   </div>
   <div class="bar">
-    <div class="daterow">
+    <div class="seg" id="seg"><button data-m="day" class="on">รายวัน</button><button data-m="all">ค้นทุกวันที่</button></div>
+    <div class="daterow" id="daterow">
       <button class="icon-btn" id="dPrev" aria-label="วันก่อนหน้า">‹</button>
       <input type="date" id="dFrom" aria-label="วันที่">
       <button class="icon-btn" id="dNext" aria-label="วันถัดไป">›</button>
@@ -153,14 +161,15 @@
 (function () {
   'use strict';
   var API = 'https://script.google.com/macros/s/AKfycbzuBl87e9Xc61jtFItkslSeJMsIMt8LaJQ4gmLO6_JxaarnCA5m2EecnqNIjNbwSaKP/exec';
-  var KEY = 'lkh_disp_auth', TTL = 12 * 3600 * 1000, REFRESH_MS = 90 * 1000, PAGE = 40;
+  var KEY = 'lkh_disp_auth', TTL = 12 * 3600 * 1000, REFRESH_MS = 20 * 1000, PAGE = 40;
   var $ = function (id) { return document.getElementById(id); };
-  var S = { pin: '', me: '', rows: [], filter: 'all', q: '', shown: PAGE, timer: null, busy: false, generated: '' };
+  var S = { pin: '', me: '', rows: [], filter: 'all', q: '', shown: PAGE, timer: null, busy: false, generated: '', lastRow: 0, newFlash: 0, mode: 'day', more: false };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ymd(d) { var z = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
   function today() { return ymd(new Date()); }
   function thDate(s) { var p = s.split('-'); return p[2] + '/' + p[1] + '/' + (Number(p[0]) + 543); }
+  function thShort(ts) { var p = ts.slice(0, 10).split('-'); return p.length < 3 ? ts : p[2] + '/' + p[1] + '/' + String(Number(p[0]) + 543).slice(2) + ' ' + ts.slice(11); }
   function num(n) { return (Math.round(n * 100) / 100).toLocaleString('en-US'); }
 
   // ── เข้าระบบ (ตรวจรหัสฝั่ง server ทุกครั้งที่ดึงข้อมูล) ──
@@ -186,14 +195,16 @@
     S.busy = true; $('btnRefresh').classList.add('spin');
     if (!S.rows.length && !fromLogin) $('list').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
     var d = $('dFrom').value || today();
-    var url = API + '?action=getDispenseView&pin=' + encodeURIComponent(S.pin) + '&from=' + d + '&to=' + d + (force ? '&force=1' : '') + '&_=' + Date.now();
+    var url = API + '?action=getDispenseView&pin=' + encodeURIComponent(S.pin) + (S.mode === 'all' ? '&q=' + encodeURIComponent(S.q.trim()) : '&from=' + d + '&to=' + d) + (force ? '&force=1' : '') + '&_=' + Date.now();
     return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
       S.busy = false; $('btnRefresh').classList.remove('spin');
       if (j.status !== 'ok') {
         if (j.code === 'AUTH') { if (fromLogin) $('lgMsg').textContent = j.msg; else logout(); return false; }
         showErr(j.msg || 'ดึงข้อมูลไม่สำเร็จ'); return false;
       }
-      S.me = j.me || ''; S.rows = j.rows || []; S.generated = j.generated || '';
+      var before = S.rows.length;
+      S.me = j.me || ''; S.rows = j.rows || []; S.generated = j.generated || ''; S.more = !!j.more; if (j.lastRow && S.mode === 'day') S.lastRow = j.lastRow;
+      if (force && before && S.rows.length > before) S.newFlash = Date.now();
       render(); return true;
     }).catch(function (e) {
       S.busy = false; $('btnRefresh').classList.remove('spin');
@@ -202,8 +213,15 @@
     });
   }
   function showErr(m) { $('list').innerHTML = '<div class="err">' + esc(m) + '</div>' + ($('list').innerHTML.indexOf('class="card') >= 0 ? $('list').innerHTML : ''); }
-  function startTimer() { clearInterval(S.timer); S.timer = setInterval(function () { if (document.visibilityState === 'visible' && $('dFrom').value === today()) fetchData(false); }, REFRESH_MS); }
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && S.pin && $('dFrom').value === today()) fetchData(false); });
+  // ถามแค่ "จำนวนแถว Dispense" ทุก 20 วิ (เบา ไม่มีข้อมูลผู้ป่วย) — เปลี่ยนเมื่อไรค่อยดึงข้อมูลเต็มแบบไม่ใช้ cache
+  function tick() {
+    if (!S.pin || S.busy || S.mode !== 'day' || document.visibilityState !== 'visible' || $('dFrom').value !== today()) return;
+    fetch(API + '?action=getDispenseTick&_=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.status === 'ok' && j.lastRow && j.lastRow !== S.lastRow) fetchData(false, true);
+    }).catch(function () {});
+  }
+  function startTimer() { clearInterval(S.timer); S.timer = setInterval(tick, REFRESH_MS); }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') tick(); });
 
   // ── จัดกลุ่มตามใบสั่ง (Reference Document) ──
   function kindOf(r) { return r.a === 'Cancel' ? 'cancel' : r.a === 'Return' ? 'return' : ''; }
@@ -229,7 +247,7 @@
 
   function render() {
     var q = S.q.trim().toLowerCase();
-    var base = S.rows.filter(function (r) { return matchQ(r, q); });
+    var base = S.mode === 'all' ? S.rows : S.rows.filter(function (r) { return matchQ(r, q); });
     var cnt = { all: 0, opd: 0, ipd: 0, neg: 0 };
     var gAll = group(base);
     gAll.forEach(function (g) { cnt.all++; if (g.ipd) cnt.ipd++; else cnt.opd++; if (g.neg) cnt.neg++; });
@@ -241,9 +259,10 @@
     var lines = base.length, negLines = base.filter(function (r) { return kindOf(r); }).length;
     $('stats').innerHTML = '<div class="stat"><b>' + cnt.all + '</b><span>ใบสั่งยา</span></div><div class="stat"><b>' + lines + '</b><span>รายการยา</span></div><div class="stat red"><b>' + negLines + '</b><span>Cancel / Return</span></div>';
     var d = $('dFrom').value || today();
-    $('meta').innerHTML = '<span>' + thDate(d) + (d === today() ? ' · อัปเดตเองทุก 1.5 นาที' : '') + '</span><span>ข้อมูล ณ ' + esc((S.generated || '').slice(11, 16)) + ' น.</span>';
+    if (S.mode === 'all') $('meta').innerHTML = '<span>ผลค้น "' + esc(S.q.trim()) + '" ทุกวันที่ (ล่าสุดก่อน)</span><span>ข้อมูล ณ ' + esc((S.generated || '').slice(11, 16)) + ' น.</span>' + (S.more ? '</div><div class="hint">แสดง 600 รายการล่าสุดเท่านั้น ระบุคำค้นให้ละเอียดขึ้น เช่น ชื่อ + นามสกุล' : '');
+    else $('meta').innerHTML = '<span>' + thDate(d) + (d === today() ? ' · <span class="live">●</span> อัปเดตอัตโนมัติเมื่อมีรายการใหม่' : '') + '</span><span>ข้อมูล ณ ' + esc((S.generated || '').slice(11, 16)) + ' น.</span>';
 
-    if (!gs.length) { $('list').innerHTML = '<div class="empty">' + (S.rows.length ? 'ไม่พบรายการที่ตรงกับเงื่อนไข' : 'ไม่มีการจ่ายยาในวันนี้') + '</div>'; renderWho(); return; }
+    if (!gs.length) { $('list').innerHTML = '<div class="empty">' + (S.rows.length || S.mode === 'all' ? 'ไม่พบรายการที่ตรงกับเงื่อนไข' : 'ไม่มีการจ่ายยาในวันนี้') + '</div>'; renderWho(); return; }
     var html = gs.slice(0, S.shown).map(function (g) {
       var dr = Object.keys(g.dr).join(', '), kb = Object.keys(g.kb).join(' / ');
       var items = g.items.slice().sort(function (a, b) { return a.row - b.row; }).map(function (r) {
@@ -257,17 +276,36 @@
         '<div class="pt">HN ' + esc(g.hn) + (g.an ? ' · AN ' + esc(g.an) : '') + ' · ' + esc(g.nm) + '</div>' +
         '<div class="sub">' + esc(g.w) + (kb ? ' · คีย์โดย' + esc(kb) : '') + '</div>' +
         (dr ? '<div class="dr">แพทย์เจ้าของไข้: ' + esc(dr) + '</div>' : '') + '</div>' +
-        '<div class="r"><b>' + esc(g.last.slice(11)) + '</b>' + g.items.length + ' รายการ</div></div><div class="items">' + items + '</div></div>';
+        '<div class="r"><b>' + (S.mode === 'all' ? esc(thShort(g.last)) : esc(g.last.slice(11))) + '</b>' + g.items.length + ' รายการ</div></div><div class="items">' + items + '</div></div>';
     }).join('');
     if (gs.length > S.shown) html += '<button class="more" id="more">แสดงเพิ่ม (' + (gs.length - S.shown) + ' ใบ)</button>';
     $('list').innerHTML = html;
+    if (S.newFlash && Date.now() - S.newFlash < 3000) { var c1 = document.querySelector('.card'); if (c1) { c1.classList.add('new'); setTimeout(function () { c1.classList.remove('new'); }, 6000); } }
     renderWho();
   }
   function renderWho() { $('who').innerHTML = S.me ? 'เข้าระบบโดย ' + esc(S.me) + ' · <a href="#" id="lo">ออกจากระบบ</a>' : ''; }
 
   // ── events ──
   $('chips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; S.filter = b.getAttribute('data-f'); S.shown = PAGE; render(); });
-  var qt; $('q').addEventListener('input', function () { var v = this.value; clearTimeout(qt); qt = setTimeout(function () { S.q = v; S.shown = PAGE; render(); }, 200); });
+  var qt; $('q').addEventListener('input', function () {
+    var v = this.value; clearTimeout(qt);
+    qt = setTimeout(function () { S.q = v; S.shown = PAGE; if (S.mode === 'all') runSearch(); else render(); }, S.mode === 'all' ? 700 : 200);
+  });
+  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(qt); S.q = this.value; S.shown = PAGE; if (S.mode === 'all') runSearch(); this.blur(); } });
+  function runSearch() {
+    if (S.q.trim().length < 2) { S.rows = []; $('stats').innerHTML = ''; $('chips').innerHTML = ''; $('meta').innerHTML = ''; $('list').innerHTML = '<div class="empty">พิมพ์เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN อย่างน้อย 2 ตัวอักษร<br>เพื่อค้นย้อนหลังทุกวันที่</div>'; return; }
+    S.rows = []; fetchData(false);
+  }
+  $('seg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || b.getAttribute('data-m') === S.mode) return;
+    S.mode = b.getAttribute('data-m'); S.shown = PAGE; S.rows = []; S.filter = 'all';
+    [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+    $('daterow').classList.toggle('hidden', S.mode === 'all');
+    $('q').placeholder = S.mode === 'all' ? 'เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN แล้วกด Enter' : 'ค้นหา HN / AN / ชื่อ / ยา / แพทย์ / เลขใบสั่ง';
+    S.q = $('q').value;
+    if (S.mode === 'all') runSearch(); else fetchData(false);
+    $('q').focus();
+  });
   $('list').addEventListener('click', function (e) {
     if (e.target.id === 'more') { S.shown += PAGE; render(); return; }
     var h = e.target.closest('.ch'); if (h) h.parentNode.classList.toggle('collapsed');
