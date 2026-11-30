@@ -293,7 +293,7 @@
       if (r.ts > g.last) g.last = r.ts;
       if (kindOf(r)) g.neg++;
       if (r.dr) g.dr[r.dr] = 1;
-      if (r.kb && !kindOf(r)) g.kb[r.kb] = 1;
+      if (r.kb && !kindOf(r)) g.kb[r.kb + (r.kbn ? ' (' + r.kbn + ')' : '')] = 1;
       if (!g.an && r.an) g.an = r.an;
     });
     return order.map(function (k) { return m[k]; }).sort(function (a, b) { return a.last < b.last ? 1 : a.last > b.last ? -1 : 0; });
