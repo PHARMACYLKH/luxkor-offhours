@@ -126,6 +126,14 @@
   .err { background: var(--redl); color: var(--red); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; }
   .more { display: block; width: 100%; border: 1.5px dashed var(--g); color: var(--g); background: #fff; border-radius: 12px; padding: 10px; cursor: pointer; }
 
+  /* (2026-11-30 ผู้ใช้ขอ) loader เหมือนหน้านับ stock: โลโก้ + แถบ % (ประมาณจากเวลาค้นครั้งก่อน ค้างไม่เกิน 95% จนข้อมูลมาจริง) */
+  .ldr { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 0 30px; animation: fi .3s ease; }
+  .ldr img { width: 190px; height: auto; animation: ldp 1.6s ease-in-out infinite; }
+  @keyframes ldp { 50% { opacity: .6; } }
+  .ldr-bar { width: min(300px, 80%); height: 10px; background: #dbe3df; border-radius: 99px; overflow: hidden; }
+  .ldr-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--g), var(--au)); border-radius: 99px; transition: width .25s ease; }
+  .ldr-pct { font-family: Arial, Arimo, sans-serif; font-weight: 700; font-size: 22px; color: var(--g); }
+  .ldr .sub { color: var(--mut); font-size: 13px; margin-top: -4px; }
   .skel { height: 92px; border-radius: var(--r); margin-bottom: 10px; background: linear-gradient(90deg, #eceff0 25%, #f6f8f7 50%, #eceff0 75%); background-size: 200% 100%; animation: sk 1.2s infinite; }
   @keyframes sk { to { background-position: -200% 0; } }
 
@@ -248,7 +256,7 @@
   function fetchData(fromLogin, force) {
     if (S.busy) return Promise.resolve(false);
     S.busy = true; $('btnRefresh').classList.add('spin');
-    if (!S.rows.length && !fromLogin) $('list').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    if (!S.rows.length && !fromLogin) { ldStart(S.mode); $('stats').innerHTML = ''; $('meta').innerHTML = ''; $('chips').innerHTML = ''; $('list').innerHTML = '<div class="ldr" role="status" aria-live="polite"><img src="luxkor-logo.svg" alt=""><div class="ldr-bar"><i></i></div><div class="ldr-pct">0%</div><div class="sub">' + (S.mode === 'all' ? 'กำลังค้นหาในข้อมูลการจ่ายยาทั้งหมด…' : 'กำลังโหลดรายการ…') + '</div></div>'; }
     var rg = getRange(), d = rg.from + '|' + rg.to;
     var qs = '';
     if (S.mode === 'all' && !fromLogin) {
@@ -263,16 +271,26 @@
         if (j.code === 'AUTH') { if (fromLogin) $('lgMsg').textContent = j.msg; else logout(); return false; }
         showErr(j.msg || 'ดึงข้อมูลไม่สำเร็จ'); return false;
       }
+      ldDone();
       var before = S.rows.length;
       S.me = j.me || ''; S.rows = j.rows || []; S.generated = j.generated || ''; S.more = !!j.more; S.summary = j.summary || []; S.months = j.months || []; S.range = j.range || null; if (S.mode === 'day') S.loadedDate = d; if (j.lastRow && S.mode === 'day') S.lastRow = j.lastRow;
       if (force && before && S.rows.length > before) S.newFlash = Date.now();
       render(); return true;
     }).catch(function (e) {
-      S.busy = false; $('btnRefresh').classList.remove('spin');
+      S.busy = false; $('btnRefresh').classList.remove('spin'); LD.t = 0;
       if (fromLogin) $('lgMsg').textContent = 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'; else showErr('เชื่อมต่อไม่ได้ (' + e.message + ')');
       return false;
     });
   }
+  // เวลาโหลดครั้งก่อนแยก รายวัน/ค้นทั้งแท็บ (ค้นทั้งแท็บช้ากว่า) เก็บใน localStorage
+  var LD = { t: 0, ms: 4000, key: 'day' };
+  function ldStart(mode) { LD.key = mode === 'all' ? 'all' : 'day'; LD.t = Date.now(); try { LD.ms = Number(localStorage.getItem('lkh_disp_ms_' + LD.key)) || (LD.key === 'all' ? 8000 : 4000); } catch (e) {} }
+  function ldDone() { if (!LD.t) return; var ms = Date.now() - LD.t; LD.t = 0; try { localStorage.setItem('lkh_disp_ms_' + LD.key, String(Math.round(LD.ms * 0.4 + ms * 0.6))); } catch (e) {} }
+  setInterval(function () {
+    var el = document.querySelector('.ldr'); if (!el || !LD.t) return;
+    var p = Math.min(95, Math.round(100 * (1 - Math.exp(-2.3 * (Date.now() - LD.t) / LD.ms))));
+    el.querySelector('.ldr-bar i').style.width = p + '%'; el.querySelector('.ldr-pct').textContent = p + '%';
+  }, 150);
   function showErr(m) { $('list').innerHTML = '<div class="err">' + esc(m) + '</div>' + ($('list').innerHTML.indexOf('class="card') >= 0 ? $('list').innerHTML : ''); }
   // ถามแค่ "จำนวนแถว Dispense" ทุก 20 วิ (เบา ไม่มีข้อมูลผู้ป่วย) — เปลี่ยนเมื่อไรค่อยดึงข้อมูลเต็มแบบไม่ใช้ cache
   function tick() {
