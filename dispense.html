@@ -45,6 +45,25 @@
   .seg button { border: 0; background: transparent; color: var(--g); border-radius: 10px; height: 32px; cursor: pointer; font-weight: 600; transition: all .2s; }
   .seg button.on { background: var(--g); color: #fff; }
   .hint { font-size: 12px; color: var(--au); margin: 0 2px 10px; }
+  .srow { display: flex; gap: 8px; }
+  .srow .search { flex: 1; }
+  .go { flex: none; border: 0; background: var(--g); color: #fff; border-radius: 12px; padding: 0 18px; font-weight: 700; cursor: pointer; }
+  .go:active { background: var(--gd); }
+  .pend { background: var(--aul); color: var(--au); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; }
+  .sumc { background: #fff; border: 1.5px solid var(--au); border-radius: var(--r); padding: 12px; margin-bottom: 12px; animation: fi .25s ease both; }
+  .sumc h3 { margin: 0; font-size: 15px; color: var(--g); }
+  .sumc .cd { font-size: 12px; color: var(--mut); }
+  .sumc .tot { display: flex; gap: 8px; margin: 10px 0; }
+  .sumc .tot div { flex: 1; background: var(--gl); border-radius: 12px; padding: 8px 10px; }
+  .sumc .tot div.y { background: var(--aul); }
+  .sumc .tot b { display: block; font-size: 19px; color: var(--g); }
+  .sumc .tot div.y b { color: var(--au); }
+  .sumc .tot span { font-size: 11.5px; color: var(--mut); }
+  .mo { display: grid; grid-template-columns: 52px 1fr 64px; gap: 3px 8px; align-items: center; font-size: 12.5px; }
+  .mo .bar { height: 10px; border-radius: 5px; background: var(--g); min-width: 2px; }
+  .mo .bar.z { background: var(--line); }
+  .mo .v { text-align: right; font-weight: 600; }
+  .mo .l { color: var(--mut); }
   .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chip { flex: none; border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; transition: all .2s; }
@@ -142,15 +161,16 @@
       <button class="icon-btn" id="dNext" aria-label="วันถัดไป">›</button>
       <button class="icon-btn" id="dToday">วันนี้</button>
     </div>
-    <div class="search">
+    <div class="srow"><div class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="ค้นหา HN / AN / ชื่อ / ยา / แพทย์ / เลขใบสั่ง" autocomplete="off">
-    </div>
+      <input id="q" type="search" placeholder="ค้นหา HN / AN / ชื่อ / ยา / แพทย์ / เลขใบสั่ง" autocomplete="off" enterkeyhint="search">
+    </div><button class="go" id="go" type="button">ค้นหา</button></div>
     <div class="chips" id="chips"></div>
   </div>
 </header>
 
 <main>
+  <div id="sum"></div>
   <div class="stats" id="stats"></div>
   <div class="meta" id="meta"></div>
   <div id="list"></div>
@@ -163,7 +183,7 @@
   var API = 'https://script.google.com/macros/s/AKfycbzuBl87e9Xc61jtFItkslSeJMsIMt8LaJQ4gmLO6_JxaarnCA5m2EecnqNIjNbwSaKP/exec';
   var KEY = 'lkh_disp_auth', TTL = 12 * 3600 * 1000, REFRESH_MS = 20 * 1000, PAGE = 40;
   var $ = function (id) { return document.getElementById(id); };
-  var S = { pin: '', me: '', rows: [], filter: 'all', q: '', shown: PAGE, timer: null, busy: false, generated: '', lastRow: 0, newFlash: 0, mode: 'day', more: false };
+  var S = { pin: '', me: '', rows: [], filter: 'all', q: '', shown: PAGE, timer: null, busy: false, generated: '', lastRow: 0, newFlash: 0, mode: 'day', more: false, loadedDate: '', summary: [], months: [] };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ymd(d) { var z = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
@@ -203,7 +223,7 @@
         showErr(j.msg || 'ดึงข้อมูลไม่สำเร็จ'); return false;
       }
       var before = S.rows.length;
-      S.me = j.me || ''; S.rows = j.rows || []; S.generated = j.generated || ''; S.more = !!j.more; if (j.lastRow && S.mode === 'day') S.lastRow = j.lastRow;
+      S.me = j.me || ''; S.rows = j.rows || []; S.generated = j.generated || ''; S.more = !!j.more; S.summary = j.summary || []; S.months = j.months || []; if (S.mode === 'day') S.loadedDate = d; if (j.lastRow && S.mode === 'day') S.lastRow = j.lastRow;
       if (force && before && S.rows.length > before) S.newFlash = Date.now();
       render(); return true;
     }).catch(function (e) {
@@ -215,7 +235,7 @@
   function showErr(m) { $('list').innerHTML = '<div class="err">' + esc(m) + '</div>' + ($('list').innerHTML.indexOf('class="card') >= 0 ? $('list').innerHTML : ''); }
   // ถามแค่ "จำนวนแถว Dispense" ทุก 20 วิ (เบา ไม่มีข้อมูลผู้ป่วย) — เปลี่ยนเมื่อไรค่อยดึงข้อมูลเต็มแบบไม่ใช้ cache
   function tick() {
-    if (!S.pin || S.busy || S.mode !== 'day' || document.visibilityState !== 'visible' || $('dFrom').value !== today()) return;
+    if (!S.pin || S.busy || S.mode !== 'day' || document.visibilityState !== 'visible' || S.loadedDate !== today()) return;
     fetch(API + '?action=getDispenseTick&_=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) {
       if (j && j.status === 'ok' && j.lastRow && j.lastRow !== S.lastRow) fetchData(false, true);
     }).catch(function () {});
@@ -245,7 +265,23 @@
     return (r.hn + ' ' + r.an + ' ' + r.nm + ' ' + r.m + ' ' + r.c + ' ' + r.ref + ' ' + r.a + ' ' + r.w + ' ' + r.dr).toLowerCase().indexOf(q) >= 0;
   }
 
+  function renderSum() {
+    if (S.mode !== 'all' || !S.summary.length) { $('sum').innerHTML = ''; return; }
+    var mn = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    $('sum').innerHTML = S.summary.map(function (x) {
+      var y12 = x.months.reduce(function (a, b) { return a + b; }, 0), mx = Math.max.apply(null, x.months.map(Math.abs).concat([1]));
+      var rows = S.months.map(function (ym, i) {
+        var v = x.months[i], p = ym.split('-');
+        return '<span class="l">' + mn[+p[1] - 1] + ' ' + String(+p[0] + 543).slice(2) + '</span><div><div class="bar' + (v ? '' : ' z') + '" style="width:' + (v ? Math.max(2, Math.abs(v) / mx * 100) : 2) + '%"></div></div><span class="v">' + num(v) + '</span>';
+      }).reverse().join('');
+      return '<div class="sumc"><h3>' + esc(x.m) + '</h3><div class="cd">' + esc(x.c) + ' · หน่วย ' + esc(x.u) + '</div>' +
+        '<div class="tot"><div><b>' + num(x.total) + ' ' + esc(x.u) + '</b><span>จ่ายสุทธิทั้งหมด' + (x.first ? ' ตั้งแต่ ' + thDate(x.first) : '') + '</span></div>' +
+        '<div class="y"><b>' + num(y12) + ' ' + esc(x.u) + '</b><span>12 เดือนล่าสุด (เฉลี่ย ' + num(Math.round(y12 / 12 * 10) / 10) + '/เดือน)</span></div></div>' +
+        '<div class="mo">' + rows + '</div></div>';
+    }).join('') + '<div class="hint">ยอดสุทธิ = จ่าย − Cancel − Return (จากแท็บ Dispense)</div>';
+  }
   function render() {
+    renderSum();
     var q = S.q.trim().toLowerCase();
     var base = S.mode === 'all' ? S.rows : S.rows.filter(function (r) { return matchQ(r, q); });
     var cnt = { all: 0, opd: 0, ipd: 0, neg: 0 };
@@ -258,7 +294,7 @@
 
     var lines = base.length, negLines = base.filter(function (r) { return kindOf(r); }).length;
     $('stats').innerHTML = '<div class="stat"><b>' + cnt.all + '</b><span>ใบสั่งยา</span></div><div class="stat"><b>' + lines + '</b><span>รายการยา</span></div><div class="stat red"><b>' + negLines + '</b><span>Cancel / Return</span></div>';
-    var d = $('dFrom').value || today();
+    var d = S.loadedDate || today();
     if (S.mode === 'all') $('meta').innerHTML = '<span>ผลค้น "' + esc(S.q.trim()) + '" ทุกวันที่ (ล่าสุดก่อน)</span><span>ข้อมูล ณ ' + esc((S.generated || '').slice(11, 16)) + ' น.</span>' + (S.more ? '</div><div class="hint">แสดง 600 รายการล่าสุดเท่านั้น ระบุคำค้นให้ละเอียดขึ้น เช่น ชื่อ + นามสกุล' : '');
     else $('meta').innerHTML = '<span>' + thDate(d) + (d === today() ? ' · <span class="live">●</span> อัปเดตอัตโนมัติเมื่อมีรายการใหม่' : '') + '</span><span>ข้อมูล ณ ' + esc((S.generated || '').slice(11, 16)) + ' น.</span>';
 
@@ -287,23 +323,30 @@
 
   // ── events ──
   $('chips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; S.filter = b.getAttribute('data-f'); S.shown = PAGE; render(); });
-  var qt; $('q').addEventListener('input', function () {
-    var v = this.value; clearTimeout(qt);
-    qt = setTimeout(function () { S.q = v; S.shown = PAGE; if (S.mode === 'all') runSearch(); else render(); }, S.mode === 'all' ? 700 : 200);
-  });
-  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(qt); S.q = this.value; S.shown = PAGE; if (S.mode === 'all') runSearch(); this.blur(); } });
+  // (2026-11-30 ผู้ใช้สั่ง) ไม่ค้นอัตโนมัติ — เปลี่ยนวันที่/พิมพ์คำค้นแล้วต้องกดปุ่ม "ค้นหา" (หรือ Enter) ก่อนเสมอ
+  function doSearch() {
+    S.q = $('q').value; S.shown = PAGE; S.filter = 'all'; $('q').blur();
+    if (S.mode === 'all') runSearch(); else { S.rows = []; $('sum').innerHTML = ''; fetchData(false); }
+  }
+  $('go').addEventListener('click', doSearch);
+  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
+  function datePending() {
+    var old = $('list').querySelector('.pend'); if (old) old.remove();
+    var v = $('dFrom').value;
+    if (v && v !== S.loadedDate) $('list').insertAdjacentHTML('afterbegin', '<div class="pend">เลือกวันที่ ' + thDate(v) + ' แล้ว — กด <b>ค้นหา</b> เพื่อแสดงข้อมูล</div>');
+  }
   function runSearch() {
-    if (S.q.trim().length < 2) { S.rows = []; $('stats').innerHTML = ''; $('chips').innerHTML = ''; $('meta').innerHTML = ''; $('list').innerHTML = '<div class="empty">พิมพ์เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN อย่างน้อย 2 ตัวอักษร<br>เพื่อค้นย้อนหลังทุกวันที่</div>'; return; }
-    S.rows = []; fetchData(false);
+    if (S.q.trim().length < 2) { S.rows = []; S.summary = []; $('sum').innerHTML = ''; $('stats').innerHTML = ''; $('chips').innerHTML = ''; $('meta').innerHTML = ''; $('list').innerHTML = '<div class="empty">พิมพ์เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN อย่างน้อย 2 ตัวอักษร<br>เพื่อค้นย้อนหลังทุกวันที่</div>'; return; }
+    S.rows = []; S.summary = []; $('sum').innerHTML = ''; fetchData(false);
   }
   $('seg').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || b.getAttribute('data-m') === S.mode) return;
     S.mode = b.getAttribute('data-m'); S.shown = PAGE; S.rows = []; S.filter = 'all';
     [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
     $('daterow').classList.toggle('hidden', S.mode === 'all');
-    $('q').placeholder = S.mode === 'all' ? 'เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN แล้วกด Enter' : 'ค้นหา HN / AN / ชื่อ / ยา / แพทย์ / เลขใบสั่ง';
-    S.q = $('q').value;
-    if (S.mode === 'all') runSearch(); else fetchData(false);
+    $('q').placeholder = S.mode === 'all' ? 'ชื่อยา / เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN' : 'ค้นหา HN / AN / ชื่อ / ยา / แพทย์ / เลขใบสั่ง';
+    S.rows = []; S.summary = []; S.loadedDate = ''; $('sum').innerHTML = ''; $('stats').innerHTML = ''; $('chips').innerHTML = ''; $('meta').innerHTML = '';
+    $('list').innerHTML = '<div class="empty">' + (S.mode === 'all' ? 'พิมพ์ชื่อยา / เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN<br>แล้วกด <b>ค้นหา</b>' : 'เลือกวันที่ แล้วกด <b>ค้นหา</b>') + '</div>';
     $('q').focus();
   });
   $('list').addEventListener('click', function (e) {
@@ -312,15 +355,15 @@
   });
   $('who').addEventListener('click', function (e) { if (e.target.id === 'lo') { e.preventDefault(); logout(); } });
   $('btnRefresh').addEventListener('click', function () { fetchData(false, true); });
-  function shift(n) { var p = ($('dFrom').value || today()).split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2] + n); if (ymd(d) > today()) return; $('dFrom').value = ymd(d); S.rows = []; S.shown = PAGE; fetchData(false); }
+  function shift(n) { var p = ($('dFrom').value || today()).split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2] + n); if (ymd(d) > today()) return; $('dFrom').value = ymd(d); datePending(); }
   $('dPrev').addEventListener('click', function () { shift(-1); });
   $('dNext').addEventListener('click', function () { shift(1); });
-  $('dToday').addEventListener('click', function () { $('dFrom').value = today(); S.rows = []; S.shown = PAGE; fetchData(false); });
-  $('dFrom').addEventListener('change', function () { S.rows = []; S.shown = PAGE; fetchData(false); });
+  $('dToday').addEventListener('click', function () { $('dFrom').value = today(); datePending(); });
+  $('dFrom').addEventListener('change', datePending);
 
   // ── เริ่ม ──
   $('dFrom').value = today(); $('dFrom').max = today();
-  if (location.hash === '#all') { S.mode = 'all'; [].forEach.call($('seg').children, function (x) { x.classList.toggle('on', x.getAttribute('data-m') === 'all'); }); $('daterow').classList.add('hidden'); $('q').placeholder = 'เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN แล้วกด Enter'; }
+  if (location.hash === '#all') { S.mode = 'all'; [].forEach.call($('seg').children, function (x) { x.classList.toggle('on', x.getAttribute('data-m') === 'all'); }); $('daterow').classList.add('hidden'); $('q').placeholder = 'ชื่อยา / เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN'; }
   var a = loadAuth();
   if (a) { S.pin = a.pin; $('login').classList.add('hidden'); if (S.mode === 'all') { runSearch(); startTimer(); } else fetchData(false).then(function (ok) { if (ok) startTimer(); }); }
   else setTimeout(function () { $('pin').focus(); }, 100);
