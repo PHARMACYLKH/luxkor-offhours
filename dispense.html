@@ -169,6 +169,12 @@
     .bar { margin-left: 32px; }   /* (ผู้ใช้ขอ) เลื่อนกรอบค้นหาไปทางขวาเล็กน้อย */
     .srow .search { flex: 0.8 1 0; }   /* (ผู้ใช้ขอ) ช่องค้นหาสั้นลง 20% */
     .srow::after { content: ''; flex: 0.2 1 0; }
+    /* (ผู้ใช้ขอ) โลโก้ + หัวเรื่องใหญ่ขึ้น โดยปุ่มรีเฟรช/กรอบค้นหาด้านขวาอยู่ตำแหน่งเดิม (ขยายกินขอบซ้ายแทน: ปุ่มจบที่ 366px, กรอบค้นหาเริ่ม 416px) */
+    header { padding-left: 6px; }
+    .hd { width: 360px; gap: 6px; }
+    .hd img { height: 33px; }
+    .hd .tt b { font-size: 18.5px; letter-spacing: -.2px; white-space: nowrap; }
+    .hd .tt .dept { font-size: 14.5px; }
   }
 </style>
 </head>
