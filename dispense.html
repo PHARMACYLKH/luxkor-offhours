@@ -22,6 +22,7 @@
   button, input, select { font: inherit; }
   .hidden { display: none !important; }
 
+
   /* หัว: โลโก้อยู่บนพื้นขาวเท่านั้น */
   header { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--line); }
   .hd { display: flex; align-items: center; gap: 10px; padding: 10px 14px 8px; padding-top: calc(10px + env(safe-area-inset-top)); }
@@ -55,6 +56,9 @@
   .sug div:hover, .sug div.act { background: var(--gl); }
   .sug small { display: block; color: var(--mut); font-size: 11.5px; }
   .sug b { color: var(--g); }
+  .by { display: flex; flex: none; background: var(--gl); border-radius: 12px; padding: 3px; }
+  .by button { border: 0; background: transparent; color: var(--g); border-radius: 9px; padding: 0 10px; font-weight: 600; cursor: pointer; font-size: 13px; }
+  .by button.on { background: var(--g); color: #fff; }
   .srow { display: flex; gap: 8px; }
   .srow .search { flex: 1; }
   .go { flex: none; border: 0; background: var(--g); color: #fff; border-radius: 12px; padding: 0 18px; font-weight: 700; cursor: pointer; }
@@ -139,6 +143,22 @@
 
   .who { font-size: 12px; color: var(--mut); text-align: center; margin-top: 16px; }
   .who a { color: var(--g); }
+  /* (2026-11-30 ผู้ใช้ขอ) จอคอม: รวมหัว + ช่องค้นหาให้เตี้ยลง (2 แถว) แทนที่จะเรียงลงล่างแบบมือถือ */
+  @media (min-width: 900px) {
+    header { display: flex; align-items: center; gap: 18px; padding: 8px 20px; }
+    .hd { padding: 0; flex: none; }
+    .hd .tt span { display: none; }
+    .bar { flex: 1; padding: 0; display: grid; grid-template-columns: auto 1fr; grid-template-areas: "date srow" "rng chips"; gap: 6px 14px; align-items: center; }
+    #daterow { grid-area: date; }
+    .srow { grid-area: srow; }
+    .rng { grid-area: rng; }
+    #chips { grid-area: chips; }
+    .daterow input[type=date] { flex: none; width: 148px; height: 38px; }
+    .search input { height: 38px; }
+    .go { height: 38px; }
+    .chip { padding: 3px 11px; }
+    main { max-width: 1040px; padding-top: 14px; }
+  }
 </style>
 </head>
 <body>
@@ -169,7 +189,7 @@
       <span class="dl">ถึง</span><input type="date" id="dTo" aria-label="ถึงวันที่">
       <button class="icon-btn" id="dToday">วันนี้</button>
     </div>
-    <div class="srow"><div class="search">
+    <div class="srow"><div class="by" id="by" role="radiogroup" aria-label="ค้นด้วย"><button type="button" data-b="" class="on">ทั่วไป</button><button type="button" data-b="hn">HN</button><button type="button" data-b="an">AN</button></div><div class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="ชื่อยา / เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN (ค้นทุกวันที่)" autocomplete="off" enterkeyhint="search">
       <div class="sug hidden" id="sug" role="listbox"></div>
@@ -195,7 +215,7 @@
   var API = 'https://script.google.com/macros/s/AKfycbzuBl87e9Xc61jtFItkslSeJMsIMt8LaJQ4gmLO6_JxaarnCA5m2EecnqNIjNbwSaKP/exec';
   var KEY = 'lkh_disp_auth', TTL = 12 * 3600 * 1000, REFRESH_MS = 20 * 1000, PAGE = 40;
   var $ = function (id) { return document.getElementById(id); };
-  var S = { pin: '', me: '', rows: [], filter: 'all', q: '', shown: PAGE, timer: null, busy: false, generated: '', lastRow: 0, newFlash: 0, mode: 'day', more: false, loadedDate: '', summary: [], months: [], pick: null, range: null };
+  var S = { pin: '', me: '', rows: [], filter: 'all', q: '', shown: PAGE, timer: null, busy: false, generated: '', lastRow: 0, newFlash: 0, mode: 'day', more: false, loadedDate: '', summary: [], months: [], pick: null, range: null, by: '' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ymd(d) { var z = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
@@ -231,6 +251,7 @@
     if (S.mode === 'all' && !fromLogin) {
       qs = '&q=' + encodeURIComponent(S.pick && S.pick.n === S.q.trim() ? S.pick.c : S.q.trim());   // เลือกจาก dropdown → ค้นด้วยรหัสยา (แม่นกว่าชื่อ)
       if ($('inRange').checked) qs += '&from=' + rg.from + '&to=' + rg.to;
+      if (S.by) qs += '&by=' + S.by;
     } else qs = '&from=' + rg.from + '&to=' + rg.to;
     var url = API + '?action=getDispenseView&pin=' + encodeURIComponent(S.pin) + qs + (force ? '&force=1' : '') + '&_=' + Date.now();
     return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
@@ -313,7 +334,7 @@
     $('stats').innerHTML = '<div class="stat"><b>' + cnt.all + '</b><span>ใบสั่งยา</span></div><div class="stat"><b>' + lines + '</b><span>รายการยา</span></div><div class="stat red"><b>' + negLines + '</b><span>Cancel / Return</span></div>';
     var ld = (S.loadedDate || (today() + '|' + today())).split('|'), d = ld[0], d2 = ld[1];
     var rgTxt = function (a, b) { return a === b ? thDate(a) : thDate(a) + ' – ' + thDate(b); };
-    if (S.mode === 'all') $('meta').innerHTML = '<span>ผลค้น "' + esc(S.q.trim()) + '" ' + (S.range ? rgTxt(S.range.from, S.range.to) : 'ทุกวันที่') + ' (ล่าสุดก่อน)</span><span>ข้อมูล ณ ' + esc((S.generated || '').slice(11, 16)) + ' น.</span>' + (S.more ? '</div><div class="hint">แสดง 600 รายการล่าสุดเท่านั้น ระบุคำค้นให้ละเอียดขึ้น เช่น ชื่อ + นามสกุล' : '');
+    if (S.mode === 'all') $('meta').innerHTML = '<span>ผลค้น ' + (S.by ? S.by.toUpperCase() + ' ' : '') + '"' + esc(S.q.trim()) + '" ' + (S.range ? rgTxt(S.range.from, S.range.to) : 'ทุกวันที่') + ' (ล่าสุดก่อน)</span><span>ข้อมูล ณ ' + esc((S.generated || '').slice(11, 16)) + ' น.</span>' + (S.more ? '</div><div class="hint">แสดง 600 รายการล่าสุดเท่านั้น ระบุคำค้นให้ละเอียดขึ้น เช่น ชื่อ + นามสกุล' : '');
     else $('meta').innerHTML = '<span>' + rgTxt(d, d2) + (d2 === today() ? ' · <span class="live">●</span> อัปเดตอัตโนมัติเมื่อมีรายการใหม่' : '') + '</span><span>ข้อมูล ณ ' + esc((S.generated || '').slice(11, 16)) + ' น.</span>';
 
     if (!gs.length) { $('list').innerHTML = '<div class="empty">' + (S.rows.length || S.mode === 'all' ? 'ไม่พบรายการที่ตรงกับเงื่อนไข' : 'ไม่มีการจ่ายยาในช่วงวันที่นี้') + '</div>'; renderWho(); return; }
@@ -350,6 +371,14 @@
     if (S.mode === 'all') runSearch(); else { S.rows = []; $('sum').innerHTML = ''; fetchData(false); }
   }
   $('go').addEventListener('click', doSearch);
+  // (2026-11-30 ผู้ใช้สั่ง) เลือกเองว่าเลขที่พิมพ์เป็น HN หรือ AN — ค้นตรงทั้งเลขเฉพาะช่องนั้น
+  var PH = { '': 'ชื่อยา / เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN (ค้นทุกวันที่)', hn: 'พิมพ์ HN เต็ม เช่น 6902192', an: 'พิมพ์ AN เต็ม เช่น 6900143' };
+  $('by').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    S.by = b.getAttribute('data-b'); S.pick = null;
+    [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+    $('q').placeholder = PH[S.by]; $('q').setAttribute('inputmode', S.by ? 'numeric' : 'text'); hideSug(); $('q').focus();
+  });
   $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
   function datePending() {
     var old = $('list').querySelector('.pend'); if (old) old.remove();
@@ -378,7 +407,7 @@
   function hl(n, words) { var h = esc(n); words.forEach(function (w) { if (!w) return; var i = h.toLowerCase().indexOf(w); if (i >= 0) h = h.slice(0, i) + '<b>' + h.slice(i, i + w.length) + '</b>' + h.slice(i + w.length); }); return h; }
   function showSug() {
     var v = $('q').value.trim().toLowerCase();
-    if (v.length < 2 || /^\d{5,}$/.test(v) && v.length < 7) { hideSug(); return; }
+    if (S.by || v.length < 2 || /^\d{5,}$/.test(v) && v.length < 7) { hideSug(); return; }
     var words = v.split(/\s+/);
     sugList = INDEX_DRUGS.filter(function (d) { var h = (d.n + ' ' + d.c).toLowerCase(); return words.every(function (w) { return h.indexOf(w) >= 0; }); }).slice(0, 10);
     if (!sugList.length) { hideSug(); return; }
