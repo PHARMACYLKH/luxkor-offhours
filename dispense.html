@@ -154,7 +154,6 @@
     </button>
   </div>
   <div class="bar">
-    <div class="seg" id="seg"><button data-m="day" class="on">รายวัน</button><button data-m="all">ค้นทุกวันที่</button></div>
     <div class="daterow" id="daterow">
       <button class="icon-btn" id="dPrev" aria-label="วันก่อนหน้า">‹</button>
       <input type="date" id="dFrom" aria-label="วันที่">
@@ -163,7 +162,7 @@
     </div>
     <div class="srow"><div class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="ค้นหา HN / AN / ชื่อ / ยา / แพทย์ / เลขใบสั่ง" autocomplete="off" enterkeyhint="search">
+      <input id="q" type="search" placeholder="ชื่อยา / เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN (ค้นทุกวันที่)" autocomplete="off" enterkeyhint="search">
     </div><button class="go" id="go" type="button">ค้นหา</button></div>
     <div class="chips" id="chips"></div>
   </div>
@@ -204,7 +203,7 @@
     S.pin = p; $('lgBtn').disabled = true; $('lgMsg').textContent = 'กำลังตรวจสอบ…';
     fetchData(true).then(function (ok) {
       $('lgBtn').disabled = false;
-      if (ok) { saveAuth(); $('login').classList.add('hidden'); $('lgMsg').textContent = ''; startTimer(); if (S.mode === 'all') runSearch(); }
+      if (ok) { saveAuth(); $('login').classList.add('hidden'); $('lgMsg').textContent = ''; startTimer(); }
     });
   });
   $('pin').addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); });
@@ -324,8 +323,11 @@
   // ── events ──
   $('chips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; S.filter = b.getAttribute('data-f'); S.shown = PAGE; render(); });
   // (2026-11-30 ผู้ใช้สั่ง) ไม่ค้นอัตโนมัติ — เปลี่ยนวันที่/พิมพ์คำค้นแล้วต้องกดปุ่ม "ค้นหา" (หรือ Enter) ก่อนเสมอ
+  // (2026-11-30 ผู้ใช้สั่ง) มีคำค้น = ค้นทุกวันที่ (ไม่สนวันที่ที่เลือก) ; ช่องค้นว่าง = ดูรายการของวันที่เลือก
   function doSearch() {
     S.q = $('q').value; S.shown = PAGE; S.filter = 'all'; $('q').blur();
+    S.mode = S.q.trim() ? 'all' : 'day';
+    var old = $('list').querySelector('.pend'); if (old) old.remove();
     if (S.mode === 'all') runSearch(); else { S.rows = []; $('sum').innerHTML = ''; fetchData(false); }
   }
   $('go').addEventListener('click', doSearch);
@@ -333,22 +335,13 @@
   function datePending() {
     var old = $('list').querySelector('.pend'); if (old) old.remove();
     var v = $('dFrom').value;
-    if (v && v !== S.loadedDate) $('list').insertAdjacentHTML('afterbegin', '<div class="pend">เลือกวันที่ ' + thDate(v) + ' แล้ว — กด <b>ค้นหา</b> เพื่อแสดงข้อมูล</div>');
+    if ($('q').value.trim()) $('list').insertAdjacentHTML('afterbegin', '<div class="pend">มีคำค้นอยู่ ระบบจะค้นทุกวันที่ — ถ้าจะดูรายการของวันที่ ' + thDate(v) + ' ให้ลบคำค้นออกแล้วกด <b>ค้นหา</b></div>');
+    else if (v && v !== S.loadedDate) $('list').insertAdjacentHTML('afterbegin', '<div class="pend">เลือกวันที่ ' + thDate(v) + ' แล้ว — กด <b>ค้นหา</b> เพื่อแสดงข้อมูล</div>');
   }
   function runSearch() {
     if (S.q.trim().length < 2) { S.rows = []; S.summary = []; $('sum').innerHTML = ''; $('stats').innerHTML = ''; $('chips').innerHTML = ''; $('meta').innerHTML = ''; $('list').innerHTML = '<div class="empty">พิมพ์เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN อย่างน้อย 2 ตัวอักษร<br>เพื่อค้นย้อนหลังทุกวันที่</div>'; return; }
     S.rows = []; S.summary = []; $('sum').innerHTML = ''; fetchData(false);
   }
-  $('seg').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b || b.getAttribute('data-m') === S.mode) return;
-    S.mode = b.getAttribute('data-m'); S.shown = PAGE; S.rows = []; S.filter = 'all';
-    [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
-    $('daterow').classList.toggle('hidden', S.mode === 'all');
-    $('q').placeholder = S.mode === 'all' ? 'ชื่อยา / เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN' : 'ค้นหา HN / AN / ชื่อ / ยา / แพทย์ / เลขใบสั่ง';
-    S.rows = []; S.summary = []; S.loadedDate = ''; $('sum').innerHTML = ''; $('stats').innerHTML = ''; $('chips').innerHTML = ''; $('meta').innerHTML = '';
-    $('list').innerHTML = '<div class="empty">' + (S.mode === 'all' ? 'พิมพ์ชื่อยา / เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN<br>แล้วกด <b>ค้นหา</b>' : 'เลือกวันที่ แล้วกด <b>ค้นหา</b>') + '</div>';
-    $('q').focus();
-  });
   $('list').addEventListener('click', function (e) {
     if (e.target.id === 'more') { S.shown += PAGE; render(); return; }
     var h = e.target.closest('.ch'); if (h) h.parentNode.classList.toggle('collapsed');
@@ -363,9 +356,9 @@
 
   // ── เริ่ม ──
   $('dFrom').value = today(); $('dFrom').max = today();
-  if (location.hash === '#all') { S.mode = 'all'; [].forEach.call($('seg').children, function (x) { x.classList.toggle('on', x.getAttribute('data-m') === 'all'); }); $('daterow').classList.add('hidden'); $('q').placeholder = 'ชื่อยา / เลขใบสั่ง / ชื่อ-นามสกุล / HN / AN'; }
+  if (location.hash === '#all') setTimeout(function () { $('q').focus(); }, 300);
   var a = loadAuth();
-  if (a) { S.pin = a.pin; $('login').classList.add('hidden'); if (S.mode === 'all') { runSearch(); startTimer(); } else fetchData(false).then(function (ok) { if (ok) startTimer(); }); }
+  if (a) { S.pin = a.pin; $('login').classList.add('hidden'); fetchData(false).then(function (ok) { if (ok) startTimer(); }); }
   else setTimeout(function () { $('pin').focus(); }, 100);
 })();
 </script>
