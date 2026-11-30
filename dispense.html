@@ -158,6 +158,9 @@
     .go { height: 38px; }
     .chip { padding: 3px 11px; }
     main { max-width: 1040px; padding-top: 14px; }
+    .bar { margin-left: 32px; }   /* (ผู้ใช้ขอ) เลื่อนกรอบค้นหาไปทางขวาเล็กน้อย */
+    .srow .search { flex: 0.8 1 0; }   /* (ผู้ใช้ขอ) ช่องค้นหาสั้นลง 20% */
+    .srow::after { content: ''; flex: 0.2 1 0; }
   }
 </style>
 </head>
