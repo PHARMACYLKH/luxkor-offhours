@@ -712,7 +712,8 @@ async function fetchAN() {
   let ok = false;
   try {
     // (2026-12-02) wait:20 = ฝากคำขอแล้วรอผลในการเรียกเดียว (ลดการคุยกับ Google 1 รอบ — มือถือได้ผลชัดสุด)
-    const fresh = an === prefetchedAN;   // กดซ้ำ AN เดิมหลังได้ข้อมูลที่เตรียมไว้ → ขอข้อมูลสด
+    let fresh = an === prefetchedAN;   // กดซ้ำ AN เดิมหลังได้ข้อมูลที่เตรียมไว้ → ขอข้อมูลสด
+    for (let pass = 0; pass < 2 && !ok; pass++) {
     const q = await api(Object.assign({ action: 'stickerLookup', token: S.token, kind: 'an', q: an, wait: 20 }, fresh ? { fresh: 1 } : {}));
     if (q.status !== 'ok') throw new Error(q.msg || 'ส่งคำขอไม่สำเร็จ');
     if (q.workerAgeSec == null || q.workerAgeSec > 120) ldText('เครื่องห้องยาตอบช้ากว่าปกติ กำลังรอ…');
@@ -726,14 +727,24 @@ async function fetchAN() {
       if (!r.waited) await new Promise(rr => setTimeout(rr, 2000));
     }
     if (!res) throw new Error('เครื่องห้องยา (LKPC-08) ไม่ตอบภายใน 90 วินาที — ลองกด ↻ อีกครั้ง');
+    // (2026-12-02 ผู้ใช้สั่ง) ข้อมูลที่เตรียมไว้ล่วงหน้าใช้ไม่ได้ (error/ไม่มีชื่อ-HN) → ดึงสดจาก HIS ต่อเองทันที แม้ช้ากว่า ไม่ให้ผู้ใช้ต้องกดซ้ำ
+    const preBad = !fresh && res.data && res.data.prefetchedAt &&
+      (res.state === 'error' || !((res.data.sheet && res.data.sheet.status === 'ok' && (res.data.sheet.row || {}).patientName) || (res.data.his && res.data.his.status === 'ok')));
+    if (preBad || (!fresh && res.state === 'error' && res.data && res.data.prefetchedAt)) {
+      fresh = true; ldText('ข้อมูลที่เตรียมไว้ไม่ครบ — กำลังดึงข้อมูลสดจาก HIS…'); continue;
+    }
     if (res.state === 'error' || !res.data) throw new Error((res.data && res.data.msg) || 'ดึงข้อมูลไม่สำเร็จ');
     await ldFinish();
     applyFetched(res.data, an); ok = true;
+    if (res.data.prefetchedAt && !$('pname').value.trim() && !$('hn').value.trim()) {   // ใส่แล้วยังไม่มีชื่อ/HN ให้แสดง → ดึงสด
+      ok = false; fresh = true; ldShow('ข้อมูลที่เตรียมไว้ไม่ครบ — กำลังดึงข้อมูลสดจาก HIS'); continue;
+    }
     if (res.data.prefetchedAt) {   // (2026-12-02) ข้อมูลที่ LKPC-08 เตรียมไว้ (ทุก ~3 นาที)
       prefetchedAN = an;
       const t = new Date(res.data.prefetchedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
       st.className = 'status'; st.textContent = 'ข้อมูล ณ ' + t + ' น. (เตรียมไว้ล่วงหน้า) — กดดึงข้อมูลอีกครั้งเพื่อดึงข้อมูลสดจาก HIS';
     } else { prefetchedAN = ''; }
+    }
   } catch (e) { st.className = 'status err'; st.textContent = '❌ ' + e.message; }
   finally { $('btnFetch').disabled = false; ldHide(); renderPt(); if (ok) $('ptView').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
 }
