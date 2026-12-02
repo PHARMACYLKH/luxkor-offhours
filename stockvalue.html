@@ -703,62 +703,66 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
 <script>
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzuBl87e9Xc61jtFItkslSeJMsIMt8LaJQ4gmLO6_JxaarnCA5m2EecnqNIjNbwSaKP/exec';
 
-// ── Local Mirror (2026-12-02) — PC ห้องยาที่มีสำเนาข้อมูลในเครื่อง (127.0.0.1:8796) อ่านได้ < 1 วิ ──
-// หน้านี้อยู่บน GitHub Pages (https สาธารณะ) → Chrome ต้องให้ผู้ใช้อนุญาต "เข้าถึงอุปกรณ์/เครือข่ายในเครื่อง" ก่อน
-// ถ้าเรียกเลยตอนยังไม่อนุญาต fetch จะค้างรอหน้าต่างถาม → เช็คสิทธิ์ก่อน:
-//   granted → ถามในเครื่องก่อน (ไม่ตอบ/ไม่สด → GAS) ; prompt/denied → GAS ทันที (ไม่ช้าลง) + ปุ่ม "⚡ โหมดเร็ว" บน PC
-//   เบราว์เซอร์ไม่มีระบบสิทธิ์นี้ → ลองในเครื่องแบบ timeout สั้น ; มือถือ → GAS เสมอ ; POST ไม่ผ่านตรงนี้
-const LKH_LOCAL = 'http://127.0.0.1:8796/exec';
-const lkhStat = { local: 0, cloud: 0 };
-const lkhMobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-let lkhPermCache = null;
-async function lkhPerm() {
-  if (lkhPermCache && Date.now() - lkhPermCache.t < 30000) return lkhPermCache.s;
-  let s = 'unsupported';
-  for (const n of ['loopback-network', 'local-network-access', 'local-network']) {
-    try { s = (await navigator.permissions.query({ name: n })).state; break; } catch (e) { }
-  }
-  lkhPermCache = { s, t: Date.now() };
-  return s;
-}
-function lkhBadge(state) {
-  if (lkhMobile) return;
-  let b = document.getElementById('lkhBadge');
-  if (!b) {
-    b = document.createElement('div'); b.id = 'lkhBadge';
-    b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;font:600 12px/1.2 Sarabun,Arial,sans-serif;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid #d6e4dc;color:#0f613b;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:default';
-    document.body.appendChild(b);
-  }
-  if (state === 'prompt') {
-    b.textContent = '⚡ เปิดโหมดเร็ว (เครื่องนี้)';
-    b.title = 'เครื่องห้องยาที่มีสำเนาข้อมูลในเครื่อง: กดแล้วเลือก "อนุญาต" ในหน้าต่างของ Chrome ครั้งเดียว หน้านี้จะโหลดเร็วขึ้น';
-    b.style.cursor = 'pointer';
-    b.onclick = async () => {
-      b.textContent = 'กรุณากด "อนุญาต" ในหน้าต่างของ Chrome…';
-      try { await fetch(LKH_LOCAL + '?action=ping&_lkh=1', { cache: 'no-store' }); } catch (e) { }
-      lkhPermCache = null; location.reload();
+  // ── Local Mirror (2026-12-02, SQL_Replica_Design.md หัวข้อ 11–12) ──────────────────────────────────
+  // PC ห้องยาที่มีสำเนาข้อมูล (127.0.0.1:8796) อ่านได้ < 1 วิ ; หน้า Pages (https) → Chrome ต้องอนุญาต
+  // "เข้าถึงอุปกรณ์ในเครื่อง" ก่อน → เช็คสิทธิ์ก่อนทุกครั้ง: granted → ถามในเครื่อง ; prompt/denied → GAS ทันที
+  // (ไม่ค้างรอหน้าต่างถาม) ; opts.autoAsk = PC ห้องยา: ขอสิทธิ์ Chrome ให้เองแบบไม่รอ ครั้งแรก (หน้าต่าง "อนุญาต"
+  // ขึ้นครั้งเดียวต่อเครื่อง — ตั้ง Chrome policy แทนไม่ได้เพราะต้องใช้ admin) ; มือถือ → GAS เสมอ ; การบันทึกไม่ผ่านตรงนี้
+  // หน้าที่ต้องล็อกอิน: เครื่องตอบให้เฉพาะเมื่อ GAS เคยยืนยันรหัส/token นี้แล้ว (จำใน RAM ≤30/10 นาที) ไม่งั้น → GAS
+  function LKHMirror(BASE, opts) {
+    opts = opts || {};
+    var L = 'http://127.0.0.1:8796/exec', mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+    var stat = { local: 0, cloud: 0 }, pc = null, asked = false;
+    async function perm() {
+      if (pc && Date.now() - pc.t < 30000) return pc.s;
+      var s = 'unsupported', names = ['loopback-network', 'local-network-access', 'local-network'];
+      for (var i = 0; i < names.length; i++) { try { s = (await navigator.permissions.query({ name: names[i] })).state; break; } catch (e) { } }
+      pc = { s: s, t: Date.now() };
+      return s;
+    }
+    function badge(state) {
+      if (mobile) return;
+      if (state === 'prompt') {                 // ยังไม่เคยอนุญาต: ไม่มีปุ่ม — หน้าห้องยาขอสิทธิ์ให้เองแบบไม่รอ
+        if (opts.autoAsk && !asked) { asked = true; fetch(L + '?action=ping&_lkh=1', { cache: 'no-store' }).then(function () { pc = null; }, function () { pc = null; }); }
+        return;
+      }
+      if (state !== 'granted' && !stat.local) return;
+      var b = document.getElementById('lkhBadge');
+      if (!b) {
+        b = document.createElement('div'); b.id = 'lkhBadge';
+        b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;font:600 12px/1.2 Sarabun,Arial,sans-serif;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid #d6e4dc;color:#0f613b;box-shadow:0 1px 3px rgba(0,0,0,.08)';
+        b.title = 'จำนวนการโหลดข้อมูลจากสำเนาในเครื่อง (เร็ว) เทียบกับจาก Google (ช้า) ตั้งแต่เปิดหน้านี้';
+        document.body.appendChild(b);
+      }
+      b.textContent = '⚡ ในเครื่อง ' + stat.local + ' · Google ' + stat.cloud;
+    }
+    async function tryLocal(url, init, st) {
+      if (mobile || !(st === 'granted' || st === 'unsupported')) return null;
+      var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, st === 'granted' ? 4000 : 1500);
+      try {
+        var r = await fetch(url, Object.assign({ cache: 'no-store' }, init || {}, { signal: ac.signal }));
+        clearTimeout(tm);
+        if (r.ok && r.headers.get('X-LKH-Source') === 'local') return r;
+      } catch (e) { clearTimeout(tm); }
+      return null;
+    }
+    return {
+      get: async function (url, opts) {
+        var isGet = !opts || !opts.method || String(opts.method).toUpperCase() === 'GET';
+        if (!isGet || typeof url !== 'string' || url.indexOf(BASE + '?') !== 0) return fetch(url, opts);
+        var st = await perm(), r = await tryLocal(L + url.slice(BASE.length) + '&_lkh=1', null, st);
+        if (r) { stat.local++; badge(st); return r; }
+        stat.cloud++; badge(st); return fetch(url, opts);
+      },
+      post: async function (bodyText, init) {   // POST อ่านข้อมูลเท่านั้น (ผู้เรียกเลือก action เอง)
+        var st = await perm(), r = await tryLocal(L + '?_lkh=1', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: bodyText }, st);
+        if (r) { stat.local++; badge(st); return r; }
+        stat.cloud++; badge(st); return fetch(BASE, init);
+      }
     };
-  } else {
-    b.onclick = null; b.style.cursor = 'default';
-    b.title = 'จำนวนการโหลดข้อมูลจากสำเนาในเครื่อง (เร็ว) เทียบกับจาก Google (ช้า) ตั้งแต่เปิดหน้านี้';
-    b.textContent = '⚡ ในเครื่อง ' + lkhStat.local + ' · Google ' + lkhStat.cloud;
   }
-}
-async function lkhFetch(url, opts) {
-  const isGet = !opts || !opts.method || String(opts.method).toUpperCase() === 'GET';
-  if (!isGet || lkhMobile || typeof url !== 'string' || url.indexOf(SCRIPT_URL + '?') !== 0) return fetch(url, opts);
-  const perm = await lkhPerm();
-  if (perm === 'granted' || perm === 'unsupported') {
-    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), perm === 'granted' ? 4000 : 1500);
-    try {
-      const r = await fetch(LKH_LOCAL + url.slice(SCRIPT_URL.length) + '&_lkh=1', { signal: ac.signal, cache: 'no-store' });
-      clearTimeout(tm);
-      if (r.ok && r.headers.get('X-LKH-Source') === 'local') { lkhStat.local++; lkhBadge(perm); return r; }
-    } catch (e) { clearTimeout(tm); }
-  }
-  lkhStat.cloud++; lkhBadge(perm);
-  return fetch(url, opts);
-}
+const LKH = LKHMirror(SCRIPT_URL, { autoAsk: true });
+const lkhFetch = LKH.get;   // ชื่อเดิมที่ทั้งไฟล์เรียกใช้
 
 // ══════════════════════════════════════════════════════
 

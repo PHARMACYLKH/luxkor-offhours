@@ -248,11 +248,13 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
   // ── Local Mirror (2026-12-02, SQL_Replica_Design.md หัวข้อ 11–12) ──────────────────────────────────
   // PC ห้องยาที่มีสำเนาข้อมูล (127.0.0.1:8796) อ่านได้ < 1 วิ ; หน้า Pages (https) → Chrome ต้องอนุญาต
   // "เข้าถึงอุปกรณ์ในเครื่อง" ก่อน → เช็คสิทธิ์ก่อนทุกครั้ง: granted → ถามในเครื่อง ; prompt/denied → GAS ทันที
-  // (ไม่ค้างรอหน้าต่างถาม) + ปุ่ม "⚡ เปิดโหมดเร็ว" บน PC ; มือถือ → GAS เสมอ ; การบันทึกไม่ผ่านตรงนี้
+  // (ไม่ค้างรอหน้าต่างถาม) ; opts.autoAsk = PC ห้องยา: ขอสิทธิ์ Chrome ให้เองแบบไม่รอ ครั้งแรก (หน้าต่าง "อนุญาต"
+  // ขึ้นครั้งเดียวต่อเครื่อง — ตั้ง Chrome policy แทนไม่ได้เพราะต้องใช้ admin) ; มือถือ → GAS เสมอ ; การบันทึกไม่ผ่านตรงนี้
   // หน้าที่ต้องล็อกอิน: เครื่องตอบให้เฉพาะเมื่อ GAS เคยยืนยันรหัส/token นี้แล้ว (จำใน RAM ≤30/10 นาที) ไม่งั้น → GAS
-  function LKHMirror(BASE) {
+  function LKHMirror(BASE, opts) {
+    opts = opts || {};
     var L = 'http://127.0.0.1:8796/exec', mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-    var stat = { local: 0, cloud: 0 }, pc = null;
+    var stat = { local: 0, cloud: 0 }, pc = null, asked = false;
     async function perm() {
       if (pc && Date.now() - pc.t < 30000) return pc.s;
       var s = 'unsupported', names = ['loopback-network', 'local-network-access', 'local-network'];
@@ -262,25 +264,19 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
     }
     function badge(state) {
       if (mobile) return;
+      if (state === 'prompt') {                 // ยังไม่เคยอนุญาต: ไม่มีปุ่ม — หน้าห้องยาขอสิทธิ์ให้เองแบบไม่รอ
+        if (opts.autoAsk && !asked) { asked = true; fetch(L + '?action=ping&_lkh=1', { cache: 'no-store' }).then(function () { pc = null; }, function () { pc = null; }); }
+        return;
+      }
+      if (state !== 'granted' && !stat.local) return;
       var b = document.getElementById('lkhBadge');
       if (!b) {
         b = document.createElement('div'); b.id = 'lkhBadge';
         b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;font:600 12px/1.2 Sarabun,Arial,sans-serif;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid #d6e4dc;color:#0f613b;box-shadow:0 1px 3px rgba(0,0,0,.08)';
+        b.title = 'จำนวนการโหลดข้อมูลจากสำเนาในเครื่อง (เร็ว) เทียบกับจาก Google (ช้า) ตั้งแต่เปิดหน้านี้';
         document.body.appendChild(b);
       }
-      if (state === 'prompt') {
-        b.textContent = '⚡ เปิดโหมดเร็ว (เครื่องนี้)'; b.style.cursor = 'pointer';
-        b.title = 'เครื่องห้องยาที่มีสำเนาข้อมูลในเครื่อง: กดแล้วเลือก "อนุญาต" ในหน้าต่างของ Chrome ครั้งเดียว หน้านี้จะโหลดเร็วขึ้น';
-        b.onclick = async function () {
-          b.textContent = 'กรุณากด "อนุญาต" ในหน้าต่างของ Chrome…';
-          try { await fetch(L + '?action=ping&_lkh=1', { cache: 'no-store' }); } catch (e) { }
-          pc = null; location.reload();
-        };
-      } else {
-        b.onclick = null; b.style.cursor = 'default';
-        b.title = 'จำนวนการโหลดข้อมูลจากสำเนาในเครื่อง (เร็ว) เทียบกับจาก Google (ช้า) ตั้งแต่เปิดหน้านี้';
-        b.textContent = '⚡ ในเครื่อง ' + stat.local + ' · Google ' + stat.cloud;
-      }
+      b.textContent = '⚡ ในเครื่อง ' + stat.local + ' · Google ' + stat.cloud;
     }
     async function tryLocal(url, init, st) {
       if (mobile || !(st === 'granted' || st === 'unsupported')) return null;
@@ -307,7 +303,7 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
       }
     };
   }
-  var LKH = LKHMirror(API);
+  var LKH = LKHMirror(API, { autoAsk: true });
   var KEY = 'lkh_disp_auth', TTL = 12 * 3600 * 1000, REFRESH_MS = 10 * 1000, PAGE = 40;
   var $ = function (id) { return document.getElementById(id); };
   var S = { pin: '', me: '', rows: [], filter: 'all', q: '', shown: PAGE, timer: null, busy: false, generated: '', lastRow: 0, v: '', lastFetch: 0, newFlash: 0, mode: 'day', more: false, loadedDate: '', summary: [], months: [], pick: null, range: null, by: '' };
