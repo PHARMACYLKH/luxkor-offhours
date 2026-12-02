@@ -430,15 +430,33 @@ document.addEventListener('keydown', e => {
   if (/^\d$/.test(e.key)) { e.preventDefault(); lpPress(e.key); }
   else if (e.key === 'Backspace') { e.preventDefault(); lpDel(); }
 });
+// (2026-12-02 ผู้ใช้ขอ) แถบ % ตอนตรวจสอบรหัส — เดินตามเวลาล็อกอินครั้งก่อน ๆ (ค้าง ≤95% จนได้คำตอบ) แบบ loader ดึงข้อมูลผู้ป่วย
+const LG = { t: 0, ms: 6000, h: 0 };
+try { LG.ms = Number(localStorage.getItem('lkh_mr_loginms')) || 6000; } catch (e) {}
+function lgShow() {
+  const el = $('loginErr'); el.className = 'status';
+  el.innerHTML = '<div class="ldr-bar"><i></i></div><div class="ldr-pct">0%</div><div class="hint">กำลังตรวจสอบรหัสพนักงาน…</div>';
+  LG.t = Date.now(); clearInterval(LG.h);
+  LG.h = setInterval(() => lgSet(Math.min(95, Math.round(100 * (1 - Math.exp(-2.3 * (Date.now() - LG.t) / LG.ms))))), 120);
+}
+function lgSet(p) { const el = $('loginErr'), b = el.querySelector('.ldr-bar i'), t = el.querySelector('.ldr-pct'); if (b) b.style.width = p + '%'; if (t) t.textContent = p + '%'; }
+function lgDone(ok) {
+  clearInterval(LG.h);
+  if (!ok) return;
+  lgSet(100);
+  LG.ms = Math.round(LG.ms * 0.4 + (Date.now() - LG.t) * 0.6);
+  try { localStorage.setItem('lkh_mr_loginms', String(LG.ms)); } catch (e) {}
+}
 async function login(emp) {
-  lpBusy = true; $('loginErr').className = 'status'; $('loginErr').textContent = 'กำลังตรวจสอบ…';
+  lpBusy = true; lgShow();
   try {
     const j = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'stickerLogin', scope: 'medrec', empCode: emp }) }).then(r => r.json());
+    lgDone(j.status === 'ok');
     if (j.status !== 'ok') { $('loginErr').className = 'status err'; $('loginErr').textContent = j.msg || 'เข้าสู่ระบบไม่สำเร็จ'; return; }
     $('loginErr').textContent = '';
     S = { token: j.token, name: j.name, role: j.role || '', emp: emp, exp: Date.now() + (j.ttlSec || 7200) * 1000 };
     ssSet(S); afterLogin();
-  } catch (e) { $('loginErr').className = 'status err'; $('loginErr').textContent = 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง'; }
+  } catch (e) { lgDone(false); $('loginErr').className = 'status err'; $('loginErr').textContent = 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง'; }
   finally { lpBusy = false; lpBuf = ''; lpDots(); }
 }
 function afterLogin() {
