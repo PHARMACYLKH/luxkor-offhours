@@ -703,6 +703,63 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
 <script>
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzuBl87e9Xc61jtFItkslSeJMsIMt8LaJQ4gmLO6_JxaarnCA5m2EecnqNIjNbwSaKP/exec';
 
+// ── Local Mirror (2026-12-02) — PC ห้องยาที่มีสำเนาข้อมูลในเครื่อง (127.0.0.1:8796) อ่านได้ < 1 วิ ──
+// หน้านี้อยู่บน GitHub Pages (https สาธารณะ) → Chrome ต้องให้ผู้ใช้อนุญาต "เข้าถึงอุปกรณ์/เครือข่ายในเครื่อง" ก่อน
+// ถ้าเรียกเลยตอนยังไม่อนุญาต fetch จะค้างรอหน้าต่างถาม → เช็คสิทธิ์ก่อน:
+//   granted → ถามในเครื่องก่อน (ไม่ตอบ/ไม่สด → GAS) ; prompt/denied → GAS ทันที (ไม่ช้าลง) + ปุ่ม "⚡ โหมดเร็ว" บน PC
+//   เบราว์เซอร์ไม่มีระบบสิทธิ์นี้ → ลองในเครื่องแบบ timeout สั้น ; มือถือ → GAS เสมอ ; POST ไม่ผ่านตรงนี้
+const LKH_LOCAL = 'http://127.0.0.1:8796/exec';
+const lkhStat = { local: 0, cloud: 0 };
+const lkhMobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+let lkhPermCache = null;
+async function lkhPerm() {
+  if (lkhPermCache && Date.now() - lkhPermCache.t < 30000) return lkhPermCache.s;
+  let s = 'unsupported';
+  for (const n of ['loopback-network', 'local-network-access', 'local-network']) {
+    try { s = (await navigator.permissions.query({ name: n })).state; break; } catch (e) { }
+  }
+  lkhPermCache = { s, t: Date.now() };
+  return s;
+}
+function lkhBadge(state) {
+  if (lkhMobile) return;
+  let b = document.getElementById('lkhBadge');
+  if (!b) {
+    b = document.createElement('div'); b.id = 'lkhBadge';
+    b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;font:600 12px/1.2 Sarabun,Arial,sans-serif;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid #d6e4dc;color:#0f613b;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:default';
+    document.body.appendChild(b);
+  }
+  if (state === 'prompt') {
+    b.textContent = '⚡ เปิดโหมดเร็ว (เครื่องนี้)';
+    b.title = 'เครื่องห้องยาที่มีสำเนาข้อมูลในเครื่อง: กดแล้วเลือก "อนุญาต" ในหน้าต่างของ Chrome ครั้งเดียว หน้านี้จะโหลดเร็วขึ้น';
+    b.style.cursor = 'pointer';
+    b.onclick = async () => {
+      b.textContent = 'กรุณากด "อนุญาต" ในหน้าต่างของ Chrome…';
+      try { await fetch(LKH_LOCAL + '?action=ping&_lkh=1', { cache: 'no-store' }); } catch (e) { }
+      lkhPermCache = null; location.reload();
+    };
+  } else {
+    b.onclick = null; b.style.cursor = 'default';
+    b.title = 'จำนวนการโหลดข้อมูลจากสำเนาในเครื่อง (เร็ว) เทียบกับจาก Google (ช้า) ตั้งแต่เปิดหน้านี้';
+    b.textContent = '⚡ ในเครื่อง ' + lkhStat.local + ' · Google ' + lkhStat.cloud;
+  }
+}
+async function lkhFetch(url, opts) {
+  const isGet = !opts || !opts.method || String(opts.method).toUpperCase() === 'GET';
+  if (!isGet || lkhMobile || typeof url !== 'string' || url.indexOf(SCRIPT_URL + '?') !== 0) return fetch(url, opts);
+  const perm = await lkhPerm();
+  if (perm === 'granted' || perm === 'unsupported') {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), perm === 'granted' ? 4000 : 1500);
+    try {
+      const r = await fetch(LKH_LOCAL + url.slice(SCRIPT_URL.length) + '&_lkh=1', { signal: ac.signal, cache: 'no-store' });
+      clearTimeout(tm);
+      if (r.ok && r.headers.get('X-LKH-Source') === 'local') { lkhStat.local++; lkhBadge(perm); return r; }
+    } catch (e) { clearTimeout(tm); }
+  }
+  lkhStat.cloud++; lkhBadge(perm);
+  return fetch(url, opts);
+}
+
 // ══════════════════════════════════════════════════════
 
 // ── (GR) Good Receive Module ──────────────────────────────
@@ -715,7 +772,7 @@ let grItemId = 0;
 function initGR(){
   document.getElementById('gr-date-receive').value = new Date().toISOString().slice(0,10);
   if(!grVendors.length && SCRIPT_URL){
-    fetch(SCRIPT_URL + '?action=getVendors')
+    lkhFetch(SCRIPT_URL + '?action=getVendors')
       .then(r=>r.json())
       .then(d=>{ if(d.status==='ok') grVendors=d.vendors; })
       .catch(()=>{});
@@ -1696,7 +1753,7 @@ function _saveInvSizeEst(sizes){
 // baseline % ของรอบถัดไป) — เบราว์เซอร์เก่าที่ไม่รองรับ ReadableStream reader จะ fallback ไปอ่าน
 // เป็นก้อนเดียวแล้วยิง onBytes ครั้งเดียวตอนจบแทน (ยังใช้งานได้ปกติ แค่ไม่เห็น progress ระหว่างทาง)
 async function _fetchJsonWithProgress(url, onBytes){
-  const res = await fetch(url);
+  const res = await lkhFetch(url);   // (2026-12-02) Local Mirror ก่อน → GAS
   if(!res.ok) throw new Error('HTTP ' + res.status);
   if(!res.body || !res.body.getReader){
     const text = await res.text();
@@ -2067,7 +2124,7 @@ async function _syncStockFromSheet(force){
     if(tb) tb.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:40px;color:#94a3b8">Loading stock data…</td></tr>';
   }
   try {
-    const res = await fetch(SCRIPT_URL + '?action=getStockRtView' + (force === 'fresh' ? '&fresh=1' : force ? '&force=1' : ''));   // fresh = ปุ่ม Refresh (คำนวณใหม่ ไม่เขียนแท็บ)
+    const res = await lkhFetch(SCRIPT_URL + '?action=getStockRtView' + (force === 'fresh' ? '&fresh=1' : force ? '&force=1' : ''));   // fresh = ปุ่ม Refresh (คำนวณใหม่ ไม่เขียนแท็บ)
     if(!res.ok) throw new Error('HTTP ' + res.status);
     const d = await res.json();
     if(d.status !== 'ok') throw new Error(d.msg || 'getStockRtView failed');
@@ -2112,7 +2169,7 @@ async function _invLiveCheck(){
   const sup = () => document.body.classList.contains('sv-sup'), wasSup = sup();
   const ac = new AbortController(), to = setTimeout(() => ac.abort(), 45000);
   try {
-    const res = await fetch(SCRIPT_URL + '?action=getStockRtTick', { signal: ac.signal });
+    const res = await lkhFetch(SCRIPT_URL + '?action=getStockRtTick', { signal: ac.signal });
     if(!res.ok) throw new Error('HTTP ' + res.status);
     const j = await res.json();
     if(j.status !== 'ok' || !j.tick) throw new Error(j.msg || 'getStockRtTick failed');
@@ -2437,7 +2494,7 @@ document.getElementById('invPinInput').addEventListener('keydown',e=>{
     window._invRtStatusText(invRtLoaded?'refreshing':'loading');
     if(!invRtLoaded){ var tb=document.getElementById('r1-inv-body'); if(tb) tb.innerHTML='<tr><td colspan="9" style="text-align:center;padding:40px;color:#94a3b8">Loading medical supply data…</td></tr>'; }
     try{
-      var res=await fetch(SCRIPT_URL+'?action=getSupplyRtView'+(force?'&force=1':''));
+      var res=await lkhFetch(SCRIPT_URL+'?action=getSupplyRtView'+(force?'&force=1':''));
       if(!res.ok) throw new Error('HTTP '+res.status);
       var d=await res.json();
       if(d.status!=='ok') throw new Error(d.msg||'getSupplyRtView failed');
