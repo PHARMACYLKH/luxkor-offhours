@@ -681,6 +681,7 @@ function allergyText(a) {
   if (a && a.status === 'known' && Array.isArray(a.drugs)) return a.drugs.join(', ');   // bridge เครื่องที่ยังไม่อัปเดต
   return '';
 }
+let prefetchedAN = '';   // (2026-12-02) AN ที่เพิ่งได้ข้อมูล "เตรียมไว้ล่วงหน้า" — กดดึงซ้ำ AN เดิม = ดึงสดจาก HIS
 async function fetchAN() {
   const an = $('an').value.trim();
   if (!/^[0-9A-Za-z-]{4,20}$/.test(an)) { toast('กรุณากรอก AN 3 ตัวท้าย'); $('an3').focus(); return; }
@@ -693,7 +694,8 @@ async function fetchAN() {
   let ok = false;
   try {
     // (2026-12-02) wait:20 = ฝากคำขอแล้วรอผลในการเรียกเดียว (ลดการคุยกับ Google 1 รอบ — มือถือได้ผลชัดสุด)
-    const q = await api({ action: 'stickerLookup', token: S.token, kind: 'an', q: an, wait: 20 });
+    const fresh = an === prefetchedAN;   // กดซ้ำ AN เดิมหลังได้ข้อมูลที่เตรียมไว้ → ขอข้อมูลสด
+    const q = await api(Object.assign({ action: 'stickerLookup', token: S.token, kind: 'an', q: an, wait: 20 }, fresh ? { fresh: 1 } : {}));
     if (q.status !== 'ok') throw new Error(q.msg || 'ส่งคำขอไม่สำเร็จ');
     if (q.workerAgeSec == null || q.workerAgeSec > 120) ldText('เครื่องห้องยาตอบช้ากว่าปกติ กำลังรอ…');
     let res = (q.state === 'done' || q.state === 'error') ? q : null;   // ได้ผลมากับคำขอแรกแล้ว
@@ -709,6 +711,11 @@ async function fetchAN() {
     if (res.state === 'error' || !res.data) throw new Error((res.data && res.data.msg) || 'ดึงข้อมูลไม่สำเร็จ');
     await ldFinish();
     applyFetched(res.data, an); ok = true;
+    if (res.data.prefetchedAt) {   // (2026-12-02) ข้อมูลที่ LKPC-08 เตรียมไว้ (ทุก ~3 นาที)
+      prefetchedAN = an;
+      const t = new Date(res.data.prefetchedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+      st.className = 'status'; st.textContent = 'ข้อมูล ณ ' + t + ' น. (เตรียมไว้ล่วงหน้า) — กดดึงข้อมูลอีกครั้งเพื่อดึงข้อมูลสดจาก HIS';
+    } else { prefetchedAN = ''; }
   } catch (e) { st.className = 'status err'; st.textContent = '❌ ' + e.message; }
   finally { $('btnFetch').disabled = false; ldHide(); renderPt(); if (ok) $('ptView').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
 }
