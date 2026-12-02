@@ -696,11 +696,13 @@ async function fetchAN() {
     if (q.status !== 'ok') throw new Error(q.msg || 'ส่งคำขอไม่สำเร็จ');
     if (q.workerAgeSec == null || q.workerAgeSec > 120) ldText('เครื่องห้องยาตอบช้ากว่าปกติ กำลังรอ…');
     let res = null;
-    for (let i = 0; i < 45; i++) {
-      await new Promise(r => setTimeout(r, 2000));
-      const r = await api({ action: 'stickerResult', token: S.token, id: q.id });
+    // (2026-12-02) wait:20 = GAS ถือ request รอจนผลเสร็จแล้วตอบทันที (ไม่ต้องถามซ้ำทุก 2 วิ) ; GAS เก่า → ถามทุก 2 วิแบบเดิม
+    const deadline = Date.now() + 90000;
+    while (Date.now() < deadline) {
+      const r = await api({ action: 'stickerResult', token: S.token, id: q.id, wait: 20 });
       if (r.state === 'done' || r.state === 'error') { res = r; break; }
       if (r.state === 'expired') throw new Error('คำขอหมดเวลา');
+      if (!r.waited) await new Promise(rr => setTimeout(rr, 2000));
     }
     if (!res) throw new Error('เครื่องห้องยา (LKPC-08) ไม่ตอบภายใน 90 วินาที — ลองกด ↻ อีกครั้ง');
     if (res.state === 'error' || !res.data) throw new Error((res.data && res.data.msg) || 'ดึงข้อมูลไม่สำเร็จ');
