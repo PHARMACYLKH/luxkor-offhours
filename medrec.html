@@ -435,7 +435,7 @@ const LG = { t: 0, ms: 6000, h: 0 };
 try { LG.ms = Number(localStorage.getItem('lkh_mr_loginms')) || 6000; } catch (e) {}
 function lgShow() {
   const el = $('loginErr'); el.className = 'status';
-  el.innerHTML = '<div class="ldr-bar"><i></i></div><div class="ldr-pct">0%</div><div class="hint">กำลังตรวจสอบรหัสพนักงาน…</div>';
+  el.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div class="ldr-bar"><i></i></div><div class="ldr-pct">0%</div><div class="hint">กำลังตรวจสอบรหัสพนักงาน…</div></div>';
   LG.t = Date.now(); clearInterval(LG.h);
   LG.h = setInterval(() => lgSet(Math.min(95, Math.round(100 * (1 - Math.exp(-2.3 * (Date.now() - LG.t) / LG.ms))))), 120);
 }
