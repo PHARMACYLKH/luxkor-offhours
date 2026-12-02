@@ -692,13 +692,14 @@ async function fetchAN() {
   ldShow('กำลังดึงข้อมูลผู้ป่วยจาก HIS');
   let ok = false;
   try {
-    const q = await api({ action: 'stickerLookup', token: S.token, kind: 'an', q: an });
+    // (2026-12-02) wait:20 = ฝากคำขอแล้วรอผลในการเรียกเดียว (ลดการคุยกับ Google 1 รอบ — มือถือได้ผลชัดสุด)
+    const q = await api({ action: 'stickerLookup', token: S.token, kind: 'an', q: an, wait: 20 });
     if (q.status !== 'ok') throw new Error(q.msg || 'ส่งคำขอไม่สำเร็จ');
     if (q.workerAgeSec == null || q.workerAgeSec > 120) ldText('เครื่องห้องยาตอบช้ากว่าปกติ กำลังรอ…');
-    let res = null;
+    let res = (q.state === 'done' || q.state === 'error') ? q : null;   // ได้ผลมากับคำขอแรกแล้ว
     // (2026-12-02) wait:20 = GAS ถือ request รอจนผลเสร็จแล้วตอบทันที (ไม่ต้องถามซ้ำทุก 2 วิ) ; GAS เก่า → ถามทุก 2 วิแบบเดิม
     const deadline = Date.now() + 90000;
-    while (Date.now() < deadline) {
+    while (!res && Date.now() < deadline) {
       const r = await api({ action: 'stickerResult', token: S.token, id: q.id, wait: 20 });
       if (r.state === 'done' || r.state === 'error') { res = r; break; }
       if (r.state === 'expired') throw new Error('คำขอหมดเวลา');
