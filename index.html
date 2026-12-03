@@ -357,6 +357,47 @@
   /* (2026-11-14 ผู้ใช้สั่ง) splash แรกเปิด = loader แบบหน้านับ stock (โลโก้เต้น + แถบเขียว-ทอง + %) ตั้งแต่วินาทีแรก */
   .splash { background: #f4f6f5; }
   .splash svg { width: 180px; height: auto; animation: ldrPulse 1.6s ease-in-out infinite; }
+  /* (2026-12-03 ผู้ใช้สั่ง) ขั้นตอนที่ 5 "Print ฉลากยา" — ค้นใบสั่ง HIS ±3 ชม. / ระบุวิธีใช้เอง แล้วส่งพิมพ์ที่ห้องยา */
+  .lp-btn { width: 100%; padding: 13px; border: none; border-radius: 10px; background: #0f613b; color: #fff; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; transition: background .15s, opacity .15s; }
+  .lp-btn:disabled { background: #c9d3ce; cursor: not-allowed; }
+  .lp-btn-sm { width: auto; padding: 9px 16px; font-size: 14px; white-space: nowrap; }
+  .lp-btn-ghost { background: #fff; color: #0f613b; border: 1.5px solid #0f613b; }
+  .lp-row { display: flex; gap: 8px; align-items: center; }
+  .lp-box { animation: lpFade .25s ease; }
+  @keyframes lpFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .lp-rx { border: 1.5px solid #dfe5e2; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; animation: lpFade .25s ease; }
+  .lp-rx.on { border-color: #0f613b; background: #eef6f1; }
+  .lp-rx.off { opacity: .45; cursor: not-allowed; }
+  .lp-rx input { width: auto; margin-top: 4px; }
+  .lp-rx .t { font-weight: 700; font-family: Arial, sans-serif; font-size: 14px; }
+  .lp-rx .s { font-size: 12.5px; color: #6b7a72; }
+  .lp-badge { display: inline-block; font-size: 11.5px; border-radius: 20px; padding: 1px 8px; margin-left: 6px; background: #eef6f1; color: #0f613b; font-weight: 600; font-family: 'Sarabun', sans-serif; }
+  .lp-badge.out { background: #f3f3f3; color: #999; }
+  .lp-sub { font-weight: 700; color: #0f613b; margin: 12px 0 4px; font-size: 14.5px; }
+  .lp-drug { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px dashed #dfe5e2; }
+  .lp-drug:first-child { border-top: none; }
+  .lp-drug > input[type=checkbox] { width: auto; margin-top: 4px; flex: none; }
+  .lp-drug .n { font-weight: 600; font-family: Arial, sans-serif; font-size: 13.5px; }
+  .lp-drug .d { font-size: 13px; color: #6b7a72; }
+  .lp-drug .f { flex: 1; min-width: 0; }
+  .lp-g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .lp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .lp-chip { border: 1px solid #dfe5e2; border-radius: 20px; padding: 3px 10px; font-size: 12.5px; cursor: pointer; background: #fff; }
+  .lp-chip:hover { border-color: #0f613b; color: #0f613b; }
+  .lp-need { color: #b3261e; font-size: 12.5px; margin-top: 6px; min-height: 18px; }
+  .lp-link { background: none; border: none; color: #0f613b; text-decoration: underline; font: inherit; font-size: 13px; cursor: pointer; padding: 6px 0; }
+  .lp-prog { margin-top: 12px; animation: lpFade .25s ease; }
+  .lp-bar { height: 14px; background: #e8eeeb; border-radius: 8px; overflow: hidden; }
+  .lp-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #0f613b, #a27e2c); transition: width .3s linear; }
+  .lp-bar.err i { background: #b3261e; }
+  .lp-pct { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-top: 5px; }
+  .lp-pct b { color: #0f613b; white-space: nowrap; }
+  .lp-stage { background: #525659; border-radius: 12px; margin-top: 12px; padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 10px; overflow: hidden; }
+  .lp-stage .cap { color: #dfe5e2; font-size: 12.5px; text-align: center; }
+  .lp-stage .lp-lwrap { width: calc(100mm * var(--lps, 1)); height: calc(80mm * var(--lps, 1)); flex: none; }
+  .lp-stage .label-page { transform: scale(var(--lps, 1)); transform-origin: 0 0; box-shadow: 0 3px 14px rgba(0,0,0,.35); }
+  .lp-alt { margin-top: 12px; font-size: 13.5px; }
+  .lp-alt summary { cursor: pointer; color: #6b7a72; }
 </style>
 </head>
 <body>
@@ -810,13 +851,36 @@
 
     <div class="card">
       <h2>5. ฉลากยา (Sticker) และ Independent Double Check</h2>
-      <label>สถานะฉลากยา <span class="req">*</span></label>
-      <select id="labelStatus" required onchange="updateLabelStatusUI()">
-        <option value="">— เลือก —</option>
-        <option value="พิมพ์ฉลากจากระบบแล้ว">พิมพ์ฉลากจากระบบ (Sticker Print ER) แล้ว</option>
-        <option value="ฉลากเขียนมือ (ระบบพิมพ์ขัดข้อง)">เขียนฉลากด้วยมือ (ระบบพิมพ์ขัดข้อง)</option>
-        <option value="พิมพ์ฉลากย้อนหลัง (ยาช่วยชีวิต)" id="labelRetroOpt">ให้ยาก่อน พิมพ์ฉลากย้อนหลัง — ยาช่วยชีวิต (บันทึกหลังผู้ป่วยอาการคงที่)</option>
-      </select>
+      <div id="lpStart">
+        <button type="button" class="lp-btn" id="lpMainBtn" onclick="lpBegin()">🖨 Print ฉลากยา</button>
+        <div class="hint">ระบบจะค้นใบสั่งยาของ HN นี้ใน HIS ที่แพทย์สั่งภายใน ±3 ชั่วโมงจากเวลาปัจจุบัน แล้วส่งพิมพ์ฉลากที่เครื่องพิมพ์ห้องยา</div>
+      </div>
+      <div id="lpLogin" class="lp-box" style="display:none">
+        <label>รหัสพนักงานผู้สั่งพิมพ์ (5 หลัก) <span class="req">*</span></label>
+        <div class="lp-row">
+          <input type="password" id="lpEmp" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="•••••" oninput="this.value=this.value.replace(/\D/g,'').slice(0,5)" onkeydown="if(event.key==='Enter'){event.preventDefault();lpDoLogin();}">
+          <button type="button" class="lp-btn lp-btn-sm" onclick="lpDoLogin()">ยืนยัน</button>
+        </div>
+        <div class="hint" id="lpLoginMsg">ใช้รหัสพนักงานเดียวกับหน้าพิมพ์ฉลากยา (Sticker) — ใช้ครั้งเดียว จำไว้ตลอดการใช้งานในแท็บนี้</div>
+      </div>
+      <div id="lpStatus" class="hint" style="display:none"></div>
+      <div id="lpBody"></div>
+      <div id="lpProg" class="lp-prog" style="display:none">
+        <div class="lp-bar"><i id="lpBarI"></i></div>
+        <div class="lp-pct"><span id="lpStepTxt">ส่งคำสั่งพิมพ์…</span><b id="lpPctTxt">0%</b></div>
+      </div>
+      <div id="lpPreview" class="lp-stage" style="display:none"></div>
+
+      <details class="lp-alt" id="lpAlt">
+        <summary>พิมพ์ฉลากไม่ได้ / ยาช่วยชีวิต (ทางเลือกอื่น)</summary>
+        <label>สถานะฉลากยา</label>
+        <select id="labelStatus" onchange="updateLabelStatusUI()">
+          <option value="">— ยังไม่ได้พิมพ์ฉลาก —</option>
+          <option value="พิมพ์ฉลากจากระบบแล้ว">พิมพ์ฉลากจากระบบแล้ว</option>
+          <option value="ฉลากเขียนมือ (ระบบพิมพ์ขัดข้อง)">เขียนฉลากด้วยมือ (ระบบพิมพ์ขัดข้อง)</option>
+          <option value="พิมพ์ฉลากย้อนหลัง (ยาช่วยชีวิต)" id="labelRetroOpt">ให้ยาก่อน พิมพ์ฉลากย้อนหลัง — ยาช่วยชีวิต (บันทึกหลังผู้ป่วยอาการคงที่)</option>
+        </select>
+      </details>
       <div id="labelStatusHint" class="hint">ทุกการเบิกยา รวมทั้ง STAT ต้องพิมพ์ฉลากยาก่อนให้ยา (นโยบายข้อ 2.4)</div>
 
       <div class="checkbox-row">
@@ -1358,7 +1422,7 @@
       showToast('กรุณาเลือกเหตุผล STAT', 'error'); return;
     }
     const labelStatusVal = document.getElementById('labelStatus').value;
-    if (!labelStatusVal) { showToast('กรุณาเลือกสถานะฉลากยา', 'error'); return; }
+    if (!labelStatusVal) { showToast('กรุณากด Print ฉลากยา ให้พิมพ์เสร็จก่อนบันทึก (ถ้าพิมพ์ไม่ได้ ให้เลือก "ทางเลือกอื่น" ในขั้นตอนที่ 5)', 'error'); return; }
     if (labelStatusVal === 'พิมพ์ฉลากย้อนหลัง (ยาช่วยชีวิต)' && !isAclsStat()) {
       showToast('พิมพ์ฉลากย้อนหลังได้เฉพาะยาช่วยชีวิต (STAT: ACLS, Anaphylaxis, Hypoglycemia รุนแรง, ชักต่อเนื่อง) เท่านั้น', 'error'); return;
     }
@@ -1419,6 +1483,7 @@
           document.getElementById('nurse2').classList.remove('input-error');
           document.getElementById('drugRowsContainer').innerHTML = '';
           addDrugRow(); // เคลียร์กลับเหลือแถวยาแถวเดียวว่างๆ
+          lpReset(); // ล้างผลค้นใบสั่ง/ฉลากของผู้ป่วยก่อนหน้า
         } else {
           hideSaveOverlay();
           showToast(res.msg || 'เกิดข้อผิดพลาด', 'error');
@@ -2082,6 +2147,478 @@
       + '(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go);})()<\/script>'
       + '</body></html>';
   }
+
+  /* ══════════════════════════════════════════════════════════════
+     (2026-12-03 ผู้ใช้สั่ง) ขั้นตอนที่ 5 "Print ฉลากยา" — ตาม mock-up ที่ผู้ใช้อนุมัติ
+     กรณี A: แพทย์คีย์ใบสั่งใน HIS แล้ว → แสดงเฉพาะใบสั่งที่สั่งภายใน ±3 ชม. จากเวลาปัจจุบัน → เลือกใบ + ติ๊กยา → พิมพ์
+     กรณี B: ไม่พบใบสั่งในช่วงนั้น → ใช้ยาจากขั้นตอนที่ 3 + บังคับระบุวิธีให้ยา/ขนาดยา/ความถี่ ก่อนพิมพ์
+     ดึง HIS + ส่งพิมพ์ผ่าน relay เดียวกับ sticker.html (stickerLogin token → stickerLookup/stickerPrint →
+     worker LKPC-08) — หน้านี้ไม่มี PRINT_QUEUE_SECRET; ต้องกรอกรหัสพนักงาน (Sticker_Access) ก่อนดูข้อมูลผู้ป่วย (PDPA)
+     รูปแบบฉลาก = 100×80 mm เหมือน sticker.html (buildLabelHTML) ; อังกฤษ/ตัวเลข Arial, ไทย TH SarabunPSK
+     พิมพ์สำเร็จ → ตั้ง labelStatus = 'พิมพ์ฉลากจากระบบแล้ว' (ค่าเดิม ไม่เปลี่ยนคอลัมน์ log)
+     ══════════════════════════════════════════════════════════════ */
+  const LP_WINDOW_MS = 3 * 3600 * 1000;
+  const LP_IDLE_MS = 30 * 60 * 1000;   // @IDLE_LOCK: ไม่ใช้งานเกิน 30 นาที → ต้องกรอกรหัสพนักงานใหม่
+  const LP_TH_MON = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const LP_EN_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const LP_ROUTES = ['ฉีดเข้าหลอดเลือดดำ', 'หยดเข้าหลอดเลือดดำ', 'ฉีดเข้ากล้ามเนื้อ', 'ฉีดใต้ผิวหนัง', 'ฉีดเฉพาะที่', 'รับประทาน', 'อมใต้ลิ้น', 'พ่นสูด', 'ทาภายนอก', 'เหน็บทวารหนัก'];
+  const LP_FREQS = ['ครั้งเดียว', 'ทันที (STAT)', 'ทุก 4 ชั่วโมง เมื่อปวด', 'ทุก 6 ชั่วโมง เมื่อปวด', 'ทุก 6 ชั่วโมง', 'ทุก 8 ชั่วโมง', 'ทุก 12 ชั่วโมง', 'วันละ 1 ครั้ง', 'ตามแพทย์สั่ง'];
+  const LP_LABEL_CSS =
+      "@font-face{font-family:'LK Thai';src:local('TH SarabunPSK'),local('THSarabunPSK'),local('TH Sarabun New'),local('THSarabunNew');font-weight:100 550;unicode-range:U+0E00-0E7F;size-adjust:135%}"
+    + "@font-face{font-family:'LK Thai';src:local('TH SarabunPSK Bold'),local('THSarabunPSK-Bold'),local('TH Sarabun New Bold'),local('THSarabunNew-Bold');font-weight:551 900;unicode-range:U+0E00-0E7F;size-adjust:135%}"
+    + ".label-page{width:100mm;height:80mm;background:#fff;color:#000;padding:2mm 3.5mm;font-family:'LK Thai',Arial,'Sarabun',sans-serif;font-size:9.5pt;line-height:1.08;position:relative;overflow:hidden;box-sizing:border-box;text-align:left}"
+    + ".label-page *{box-sizing:border-box}"
+    // หัวฉลาก: ชื่อแผนกภาษาอังกฤษเป็น Arial (กว้างกว่า TH SarabunPSK) — จัดซ้าย/ขวาแบบ flex กันชนเบอร์โทร
+    + ".sk-page{text-align:center;font-size:9pt;margin-bottom:.3mm}.sk-headrow{display:flex;justify-content:space-between;align-items:baseline;gap:2mm;margin-top:.3mm}"
+    + ".sk-dept{font-weight:700;font-size:11pt;white-space:nowrap}.sk-phone{font-size:9.5pt;white-space:nowrap}"
+    + ".sk-idrow{display:flex;justify-content:space-between;gap:3mm;margin-top:.5mm}.sk-addr-line{font-size:8pt;line-height:1.2}"
+    + ".sk-id-right{font-size:11.3pt;white-space:nowrap}.sk-patient-line{font-weight:700;font-size:10.3pt;overflow-wrap:break-word}"
+    + ".sk-div{border:none;border-top:1.1px solid #0f613b;margin:.6mm 0}.sk-drugname{font-weight:700;font-size:11.3pt;margin:0;line-height:1.15;overflow-wrap:break-word}"
+    + ".sk-genrow{display:flex;justify-content:space-between;gap:3mm;font-size:9pt;margin-bottom:.2mm}.sk-genrow .l{overflow-wrap:break-word}.sk-genrow .r{text-align:right;white-space:nowrap}"
+    + ".sk-dir{font-weight:700;font-size:12.2pt;margin-top:.6mm;line-height:1.2;overflow-wrap:break-word}.sk-loc{text-align:right;font-size:8pt;margin-top:.3mm}"
+    + ".sk-indic{font-size:9pt;margin-top:1mm;overflow-wrap:break-word}.sk-date{position:absolute;left:3.5mm;bottom:1.8mm;font-size:8pt}"
+    + ".sk-src{position:absolute;right:3.5mm;bottom:1.8mm;font-size:7.5pt;color:#444}";
+  (function () { const st = document.createElement('style'); st.textContent = LP_LABEL_CSS; document.head.appendChild(st); })();
+  // ฟอนต์ TH SarabunPSK แบบ base64 (~290 KB) แยกไฟล์ โหลดเมื่อเริ่มใช้ขั้นตอนที่ 5 เท่านั้น — ฝังไปกับงานพิมพ์ให้เครื่องห้องยา
+  // render ได้แน่นอนเหมือน sticker.html ; GitHub Pages ส่ง CORS * จึงใช้ URL เดียวกันได้ทั้งหน้า Pages และหน้า GAS
+  const LP_FONT_URL = 'https://pharmacylkh.github.io/luxkor-offhours/label_font_th.css';
+  let lpFontCss = '', lpFontP = null;
+  function lpLoadFont() {
+    if (!lpFontP) lpFontP = fetch(LP_FONT_URL, { cache: 'force-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (css) {
+        if (css.indexOf('@font-face') === -1) throw new Error('bad font css');
+        lpFontCss = css;
+        const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+        return css;
+      }).catch(function () { lpFontP = null; return ''; });
+    return lpFontP;
+  }
+
+  let lpToken = '', lpLastAct = 0, lpBusy = false, lpPrinting = false, lpProgTimer = null;
+  let lpState = null;   // { hn, mode:'A'|'B', rxs, sel, picked:Set, rows:{id:labelData}, pt, ptName, manual:[...] }
+
+  function lpEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function lpPost(p) {
+    return fetch(WEBAPP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p) }).then(function (r) { return r.json(); });
+  }
+  function lpSetStatus(msg, kind) {
+    const el = document.getElementById('lpStatus');
+    el.style.display = msg ? 'block' : 'none';
+    el.innerHTML = msg || '';
+    el.style.color = kind === 'err' ? 'var(--danger)' : kind === 'ok' ? '#0f613b' : '';
+    el.style.fontWeight = kind ? '600' : '';
+  }
+  function lpLoadSession() {
+    if (lpLastAct && Date.now() - lpLastAct > LP_IDLE_MS) { lpLogout(); return false; }
+    if (lpToken) return true;
+    try {
+      const s = JSON.parse(sessionStorage.getItem('stk_session') || 'null');
+      if (s && s.token && s.exp > Date.now()) { lpToken = s.token; return true; }
+    } catch (e) {}
+    return false;
+  }
+  function lpLogout() { lpToken = ''; lpLastAct = 0; try { sessionStorage.removeItem('stk_session'); } catch (e) {} }
+  function lpTouch() { lpLastAct = Date.now(); }
+  function lpAuthFail(msg) { lpLogout(); lpBusy = false; lpShowLogin(msg || 'หมดเวลาการใช้งาน กรุณากรอกรหัสพนักงานใหม่'); }
+  function lpShowLogin(msg) {
+    document.getElementById('lpLogin').style.display = 'block';
+    const m = document.getElementById('lpLoginMsg');
+    m.textContent = msg || 'ใช้รหัสพนักงานเดียวกับหน้าพิมพ์ฉลากยา (Sticker) — กรอกครั้งเดียว ใช้ได้ตลอดการใช้งานในแท็บนี้';
+    m.style.color = msg ? 'var(--danger)' : '';
+    setTimeout(function () { document.getElementById('lpEmp').focus(); }, 50);
+  }
+  function lpDoLogin() {
+    const inp = document.getElementById('lpEmp'), emp = inp.value.trim();
+    const msgEl = document.getElementById('lpLoginMsg');
+    if (!/^\d{5}$/.test(emp)) { msgEl.textContent = 'กรุณากรอกรหัสพนักงาน 5 หลัก'; msgEl.style.color = 'var(--danger)'; return; }
+    msgEl.textContent = 'กำลังตรวจสอบ...'; msgEl.style.color = '';
+    lpPost({ action: 'stickerLogin', empCode: emp }).then(function (res) {
+      inp.value = '';
+      if (res.status !== 'ok') { msgEl.textContent = res.msg || 'เข้าสู่ระบบไม่สำเร็จ'; msgEl.style.color = 'var(--danger)'; return; }
+      lpToken = res.token; lpTouch();
+      try { sessionStorage.setItem('stk_session', JSON.stringify({ token: res.token, name: res.name, exp: Date.now() + (res.ttlSec || 7200) * 1000 - 60000 })); } catch (e) {}
+      document.getElementById('lpLogin').style.display = 'none';
+      lpBegin();
+    }).catch(function () { msgEl.textContent = 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง'; msgEl.style.color = 'var(--danger)'; });
+  }
+
+  // ขอข้อมูล HIS ผ่าน GAS → LKPC-08 (wait=20 = รอผลในคำขอเดียว) — data รูปเดียวกับ sticker.html
+  function lpRelay(kind, q) {
+    return lpPost({ action: 'stickerLookup', token: lpToken, kind: kind, q: q, wait: 20 }).then(function (res) {
+      if (res.status === 'auth') { lpAuthFail(res.msg); throw new Error('auth'); }
+      if (res.status !== 'ok') throw new Error(res.msg || 'ส่งคำขอไม่สำเร็จ');
+      if (res.state === 'done') return res.data || {};
+      if (res.state === 'error') throw new Error((res.data && res.data.msg) || 'ดึงข้อมูลไม่สำเร็จ');
+      const id = res.id, started = Date.now();
+      return new Promise(function (resolve, reject) {
+        const tick = function () {
+          lpPost({ action: 'stickerResult', token: lpToken, id: id, wait: 20 }).then(function (r) {
+            if (r.status === 'auth') { lpAuthFail(r.msg); return reject(new Error('auth')); }
+            if (r.state === 'done') return resolve(r.data || {});
+            if (r.state === 'error') return reject(new Error((r.data && r.data.msg) || 'ดึงข้อมูลไม่สำเร็จ'));
+            if (r.state === 'expired' || Date.now() - started > 45000) return reject(new Error('เครื่องห้องยาไม่ตอบภายใน 45 วินาที'));
+            setTimeout(tick, 200);
+          }).catch(function () { if (Date.now() - started > 45000) reject(new Error('เชื่อมต่อไม่สำเร็จ')); else setTimeout(tick, 2000); });
+        };
+        tick();
+      });
+    });
+  }
+
+  // createdAt จาก HIS = เวลาไทยไม่มี timezone เช่น "2026-12-03T02:55:06.610" — split เอง ห้าม new Date(str)
+  function lpParseLocal(iso) {
+    const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/);
+    if (!m) return null;
+    let y = +m[1]; if (y > 2400) y -= 543;
+    return new Date(y, +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  }
+  function lpHHMM(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function lpWhen(d) {
+    const now = new Date(), y = new Date(now.getTime() - 86400000);
+    const pre = d.toDateString() === now.toDateString() ? '' : d.toDateString() === y.toDateString() ? 'เมื่อวาน ' : d.getDate() + ' ' + LP_TH_MON[d.getMonth() + 1] + ' ';
+    return pre + lpHHMM(d) + ' น.';
+  }
+  function lpDobTh(iso) {
+    const p = String(iso || '').split('-');
+    if (p.length < 3 || !+p[0]) return '';
+    const y = +p[0];
+    return (+p[2]) + ' ' + LP_TH_MON[+p[1]] + ' ' + (y > 2400 ? y : y + 543);
+  }
+  function lpVN(raw) { if (!raw) return ''; const h = String(raw).split('/')[0].replace(/^0+/, ''); return h || '0'; }
+  function lpQty(q, u) { return [q, u].filter(function (x) { return x !== '' && x != null; }).join(' '); }
+
+  function lpBegin() {
+    if (lpBusy || lpPrinting) return;
+    const hn = document.getElementById('hn').value.trim();
+    if (!hn) { showToast('กรุณากรอก HN ผู้ป่วยในขั้นตอนที่ 1 ก่อน', 'error'); document.getElementById('hn').focus(); return; }
+    if (!/^[0-9A-Za-z-]{1,20}$/.test(hn)) { showToast('HN ไม่ถูกต้อง', 'error'); return; }
+    if (!lpLoadSession()) { lpShowLogin(''); return; }
+    lpTouch();
+    lpLoadFont();
+    lpBusy = true;
+    const mainBtn = document.getElementById('lpMainBtn');
+    mainBtn.disabled = true; mainBtn.textContent = 'กำลังค้นใบสั่งยา…';
+    document.getElementById('lpBody').innerHTML = '';
+    document.getElementById('lpPreview').style.display = 'none';
+    document.getElementById('lpProg').style.display = 'none';
+    lpSetStatus('⏳ กำลังค้นใบสั่งยาของ HN ' + lpEsc(hn) + ' ใน HIS…', '');
+    const now = Date.now();
+    lpRelay('hn', hn).then(function (res) {
+      if (document.getElementById('hn').value.trim() !== hn) return;   // HN ถูกแก้ระหว่างค้น → ทิ้งผลเดิม
+      const items = (res && res.status === 'ok' && res.items) || [];
+      items.forEach(function (it) { const d = lpParseLocal(it.createdAt); it._t = d; it._in = !!d && Math.abs(d.getTime() - now) <= LP_WINDOW_MS; });
+      const inWin = items.filter(function (it) { return it._in; });
+      lpState = { hn: hn, rxs: items, sel: -1, picked: new Set(), pt: null, ptName: '', manual: null, rows: {} };
+      if (!inWin.length) { lpSetStatus('', ''); lpStartManual(); return; }
+      lpSetStatus('⏳ พบใบสั่งยา ' + inWin.length + ' ใบในช่วง ±3 ชม. — กำลังดึงรายการยา…', '');
+      // ดึงรายละเอียดทุกใบในช่วงพร้อมกัน — สลับใบได้ทันทีไม่ต้องรอ
+      return Promise.all(inWin.map(function (it) {
+        return lpRelay('label', it.id).then(function (d) { lpState.rows[it.id] = d; })
+          .catch(function (e) { if (e.message === 'auth') throw e; lpState.rows[it.id] = { status: 'error', msg: e.message }; });
+      })).then(function () { lpSetStatus('', ''); lpPickRx(items.indexOf(inWin[0])); });
+    }).catch(function (e) {
+      if (e.message === 'auth') return;
+      lpState = { hn: hn, rxs: [], sel: -1, picked: new Set(), pt: null, ptName: '', manual: null, rows: {} };
+      lpStartManual();
+      lpSetStatus('⚠ ค้นใบสั่งยาใน HIS ไม่สำเร็จ (' + lpEsc(e.message) + ') — กด "ค้นใบสั่งยาใหม่" หรือระบุวิธีใช้เองด้านล่าง', 'err');
+    }).finally(function () {
+      lpBusy = false;
+      mainBtn.disabled = false; mainBtn.textContent = '🔄 ค้นใบสั่งยาใหม่';
+      mainBtn.classList.add('lp-btn-ghost');
+    });
+  }
+
+  function lpPickRx(i) {
+    const it = lpState && lpState.rxs[i];
+    if (!it || !it._in || lpPrinting) return;
+    lpTouch();
+    lpState.mode = 'A';
+    lpState.sel = i;
+    const d = lpState.rows[it.id] || {};
+    lpState.picked = new Set((d.rows || []).map(function (_, j) { return j; }));   // ติ๊กครบทุกตัวเป็นค่าเริ่มต้น
+    if (d.patient) lpState.pt = d.patient;
+    lpRender();
+  }
+
+  // กรณี B — ยาจากขั้นตอนที่ 3 ; ชื่อ/วันเกิดผู้ป่วยใช้จากใบสั่งเก่าล่าสุดของ HN นี้ถ้ามี ไม่งั้นให้กรอกชื่อเอง
+  function lpStartManual() {
+    if (!lpState || lpPrinting) return;
+    lpState.mode = 'B';
+    const rows = collectDrugRowsLoose(), old = lpState.manual || [];
+    lpState.manual = rows.map(function (r, i) {
+      const o = old[i] && old[i].name === r.name ? old[i] : null;
+      return { on: o ? o.on : true, name: r.name, qty: r.qty, uom: r.uom, loc: r.location, route: o ? o.route : '', dose: o ? o.dose : '', freq: o ? o.freq : '' };
+    });
+    lpRender();
+    const anyRx = lpState.rxs[0];
+    if (!lpState.pt && anyRx && !lpState.ptLoading) {
+      lpState.ptLoading = true;
+      const st = lpState;
+      const done = lpState.rows[anyRx.id] ? Promise.resolve(lpState.rows[anyRx.id]) : lpRelay('label', anyRx.id);
+      done.then(function (d) {
+        if (d && d.patient && st === lpState && String(d.patient.hn) === String(st.hn)) { st.pt = d.patient; }
+      }).catch(function () {}).finally(function () { st.ptLoading = false; if (st === lpState && st.mode === 'B') lpRender(); });
+    }
+  }
+  function collectDrugRowsLoose() {
+    const out = [];
+    document.querySelectorAll('#drugRowsContainer .drug-row').forEach(function (row) {
+      const id = row.dataset.rowId;
+      const nameEl = document.getElementById('drugName_' + id);
+      const name = nameEl ? nameEl.value.trim() : '';
+      if (!name) return;
+      const q = document.getElementById('drugQty_' + id), u = document.getElementById('drugUom_' + id);
+      out.push({ name: name, qty: q ? q.value.trim() : '', uom: u ? u.value.trim() : '', location: row.dataset.location || '' });
+    });
+    return out;
+  }
+
+  function lpManualOk(m) { return !!(m.route && String(m.dose).trim() && m.freq); }
+  function lpManualSet(i, k, v) {
+    lpTouch();
+    lpState.manual[i][k] = v;
+    if (k === 'dose') lpRefreshBtn(); else lpRender();
+  }
+  function lpPtNameInput(v) { lpState.ptName = v; lpRefreshBtn(); }
+  function lpTogglePick(j, on) { lpTouch(); if (on) lpState.picked.add(j); else lpState.picked.delete(j); lpRefreshBtn(); }
+
+  function lpLabels() {
+    if (!lpState || !lpState.mode) return [];
+    const doctorStep1 = document.getElementById('doctorName').value.trim();
+    if (lpState.mode === 'A') {
+      const it = lpState.rxs[lpState.sel], d = (it && lpState.rows[it.id]) || {}, p = d.patient || {};
+      return (d.rows || []).map(function (r, j) {
+        if (!lpState.picked.has(j)) return null;
+        return {
+          dept: p.patientType === 'IPD' ? 'In Patient Department' : 'Out Patient Department',
+          hn: p.hn || lpState.hn, vn: lpVN(p.vn), dob: lpDobTh(p.birthDate), name: p.patientNameTh || '',
+          trade: r.tradeName || '', gen: (r.genericName || '') + (r.pregnancyCode ? '  [' + r.pregnancyCode + ']' : ''), genTh: r.thaiName || '',
+          qty: lpQty(r.qty, r.uom), doctor: p.doctorNameTh || it.doctorName || doctorStep1,
+          dir: [r.sig || ''], loc: r.binLocation || '', ind: [r.uses, r.indication].filter(Boolean).join(' '), src: 'Rx ' + it.id
+        };
+      }).filter(Boolean);
+    }
+    const p = lpState.pt || {};
+    const name = (lpState.ptName || '').trim() || p.patientNameTh || '';
+    return (lpState.manual || []).filter(function (m) { return m.on; }).map(function (m) {
+      return {
+        dept: p.patientType === 'IPD' ? 'In Patient Department' : 'Out Patient Department',
+        hn: lpState.hn, vn: '', dob: lpDobTh(p.birthDate), name: name,
+        trade: m.name, gen: '', genTh: '', qty: lpQty(m.qty, m.uom), doctor: doctorStep1,
+        dir: [[m.route, String(m.dose).trim()].filter(Boolean).join(' '), m.freq], loc: m.loc, ind: '', src: 'ระบุวิธีใช้โดยหน้างาน'
+      };
+    });
+  }
+  function lpLabelHTML(L, i, n) {
+    const now = new Date();
+    const dateStr = now.getDate() + ' ' + LP_EN_MON[now.getMonth()] + ' ' + now.getFullYear() + ' ' + lpHHMM(now);
+    const dir = (L.dir || []).filter(Boolean).map(lpEsc).join('<br>');
+    return '<div class="label-page">'
+      + '<div class="sk-page">' + i + '/' + n + '</div>'
+      + '<div class="sk-headrow"><div class="sk-dept">' + lpEsc(L.dept) + '</div><div class="sk-phone">โทร : 02-017-0999</div></div>'
+      + '<div class="sk-idrow"><div class="sk-addr-line"></div><div class="sk-id-right">HN : ' + lpEsc(L.hn) + '</div></div>'
+      + '<div class="sk-idrow"><div class="sk-addr-line">68 ถ. พรานนก - พุทธมณฑล</div><div class="sk-id-right">VN : ' + lpEsc(L.vn) + '</div></div>'
+      + '<div class="sk-idrow"><div class="sk-addr-line">แขวงบางพรม เขตตลิ่งชัน กทม. 10170</div><div class="sk-id-right">DOB : ' + lpEsc(L.dob) + '</div></div>'
+      + '<div class="sk-idrow"><div class="sk-patient-line">' + lpEsc(L.name) + '</div></div>'
+      + '<hr class="sk-div"><div class="sk-drugname">' + lpEsc(L.trade) + '</div><hr class="sk-div">'
+      + '<div class="sk-genrow"><div class="l">' + lpEsc(L.gen) + '</div><div class="r">' + (L.qty ? 'จำนวน : ' + lpEsc(L.qty) : '') + '</div></div>'
+      + '<div class="sk-genrow"><div class="l">' + lpEsc(L.genTh) + '</div><div class="r">' + lpEsc(L.doctor) + '</div></div>'
+      + '<div class="sk-dir">' + (dir || '<span style="color:#b3261e">— ยังไม่ได้ระบุวิธีใช้ —</span>') + '</div>'
+      + '<div class="sk-loc">' + (L.loc ? '[' + lpEsc(L.loc) + ']' : '') + '</div>'
+      + '<div class="sk-indic">' + (L.ind ? 'ข้อบ่งใช้ : ' + lpEsc(L.ind) : '') + '</div>'
+      + '<div class="sk-date">Date : ' + dateStr + '</div><div class="sk-src">' + lpEsc(L.src) + '</div>'
+      + '</div>';
+  }
+
+  function lpCanPrint() {
+    if (!lpState || !lpState.mode) return { ok: false, msg: '' };
+    const L = lpLabels();
+    if (lpState.mode === 'B') {
+      if (!lpState.manual.length) return { ok: false, msg: 'ยังไม่มีรายการยาในขั้นตอนที่ 3 — เพิ่มรายการยาก่อน' };
+      if (!L.length) return { ok: false, msg: 'ติ๊กยาที่จะพิมพ์อย่างน้อย 1 รายการ' };
+      if (lpState.manual.some(function (m) { return m.on && !lpManualOk(m); })) return { ok: false, msg: 'ระบุวิธีให้ยา ขนาดยา และความถี่ให้ครบทุกรายการที่ติ๊กไว้ก่อน จึงจะพิมพ์ได้' };
+      if (!L[0].name) return { ok: false, msg: 'กรุณากรอกชื่อ-สกุลผู้ป่วย' };
+      if (!L[0].doctor) return { ok: false, msg: 'กรุณากรอกชื่อแพทย์ผู้สั่งยาในขั้นตอนที่ 1' };
+    } else if (!L.length) return { ok: false, msg: 'เลือกยาอย่างน้อย 1 รายการ' };
+    return { ok: true, n: L.length };
+  }
+  function lpRefreshBtn() {
+    const b = document.getElementById('lpPrintBtn'); if (!b) return;
+    const c = lpCanPrint();
+    if (!lpPrinting) { b.disabled = !c.ok; b.textContent = '🖨 Print ฉลากยา' + (c.ok ? ' (' + c.n + ' ดวง)' : ''); }
+    const need = document.getElementById('lpNeed'); if (need) need.textContent = c.ok ? '' : c.msg;
+    lpRenderPreview();
+  }
+  function lpRenderPreview() {
+    const box = document.getElementById('lpPreview');
+    const L = lpLabels();
+    if (!L.length) { box.style.display = 'none'; return; }
+    box.style.display = 'flex';
+    const w = box.clientWidth || 340, s = Math.min(1, (w - 16) / (100 * 96 / 25.4));
+    box.style.setProperty('--lps', s.toFixed(3));
+    box.innerHTML = '<div class="cap">ตัวอย่างฉลากที่จะพิมพ์ (100 × 80 mm)</div>'
+      + L.map(function (x, i) { return '<div class="lp-lwrap">' + lpLabelHTML(x, i + 1, L.length) + '</div>'; }).join('');
+  }
+
+  function lpRxListHTML() {
+    return lpState.rxs.map(function (it, i) {
+      const on = lpState.mode === 'A' && i === lpState.sel;
+      const meta = (it._t ? 'สั่งเวลา ' + lpWhen(it._t) : lpEsc(it.createdAtDisplay)) + (it.doctorName ? ' · ' + lpEsc(it.doctorName) : '')
+        + ' · ' + (it.detailCount || '–') + ' รายการ' + (it.departmentName ? ' · ' + lpEsc(it.departmentName) : '');
+      return '<div class="lp-rx' + (on ? ' on' : '') + (it._in ? '' : ' off') + '"' + (it._in ? ' onclick="lpPickRx(' + i + ')"' : '') + '>'
+        + '<input type="radio" name="lpRx" tabindex="-1"' + (on ? ' checked' : '') + (it._in ? '' : ' disabled') + '>'
+        + '<div><div class="t">' + lpEsc(it.id) + (it.isStat ? ' <span class="lp-badge" style="background:#fde8e6;color:#b3261e">STAT</span>' : '')
+        + '<span class="lp-badge' + (it._in ? '' : ' out') + '">' + (it._in ? 'ภายใน ±3 ชม.' : 'นอกช่วงเวลา') + '</span></div>'
+        + '<div class="s">' + meta + '</div></div></div>';
+    }).join('');
+  }
+  function lpRender() {
+    const body = document.getElementById('lpBody');
+    const anyIn = lpState.rxs.some(function (r) { return r._in; });
+    let h = '';
+    if (lpState.rxs.length) {
+      h += '<div class="lp-sub">เลือกใบสั่งยา</div><div class="hint" style="margin:-2px 0 8px">HN <b>' + lpEsc(lpState.hn) + '</b> · เลือกได้เฉพาะใบสั่งที่แพทย์สั่งภายใน ±3 ชม. จากเวลาปัจจุบัน (' + lpHHMM(new Date()) + ' น.)</div>';
+      h += lpRxListHTML();
+    }
+    if (lpState.mode === 'A') {
+      const it = lpState.rxs[lpState.sel], d = lpState.rows[it.id] || {};
+      h += '<div class="lp-sub">เลือกยาที่จะพิมพ์ฉลาก</div>';
+      if (d.status !== 'ok' || !(d.rows || []).length) {
+        h += '<div class="hint" style="color:var(--danger)">ดึงรายการยาของใบนี้ไม่สำเร็จ' + (d.msg ? ' (' + lpEsc(d.msg) + ')' : '') + ' — กด "ค้นใบสั่งยาใหม่" หรือระบุวิธีใช้เอง</div>';
+      } else {
+        h += d.rows.map(function (r, j) {
+          return '<div class="lp-drug"><input type="checkbox"' + (lpState.picked.has(j) ? ' checked' : '') + ' onchange="lpTogglePick(' + j + ',this.checked)">'
+            + '<div class="f"><div class="n">' + lpEsc(r.tradeName) + '</div><div class="d">' + lpEsc(lpQty(r.qty, r.uom))
+            + (r.sig ? ' · ' + lpEsc(r.sig) : ' · <span style="color:var(--danger)">ไม่มีวิธีใช้ใน HIS</span>') + '</div></div></div>';
+        }).join('');
+        h += '<div class="hint">วิธีใช้ดึงจาก HIS ตามที่แพทย์คีย์ (แก้ที่หน้านี้ไม่ได้ ถ้าผิดให้แพทย์แก้ใน HIS แล้วกด "ค้นใบสั่งยาใหม่")</div>';
+      }
+      h += '<button type="button" class="lp-link" onclick="lpStartManual()">ยาที่เบิกไม่อยู่ในใบสั่งนี้ → ระบุวิธีใช้เอง</button>';
+    } else {
+      h += '<div class="hint" style="margin:8px 0;color:#8a5a00;font-weight:600">' + (anyIn ? 'โหมดระบุวิธีใช้เอง' : 'ไม่พบใบสั่งยาที่แพทย์สั่งภายใน ±3 ชม.') + ' — ต้องระบุวิธีใช้ให้ครบก่อนจึงจะพิมพ์ได้</div>';
+      if (anyIn) h += '<button type="button" class="lp-link" onclick="lpPickRx(lpState.rxs.findIndex(function(r){return r._in;}))">← กลับไปเลือกจากใบสั่งยา</button>';
+      const p = lpState.pt;
+      if (p && p.patientNameTh) {
+        h += '<div class="hint">ผู้ป่วย: <b>' + lpEsc(p.patientNameTh) + '</b> (จากข้อมูล HIS ของ HN นี้)</div>';
+      } else {
+        h += '<label>ชื่อ-สกุลผู้ป่วย (สำหรับฉลาก) <span class="req">*</span></label><input type="text" id="lpPtName" autocomplete="off" value="' + lpEsc(lpState.ptName || '') + '" oninput="lpPtNameInput(this.value)" placeholder="' + (lpState.ptLoading ? 'กำลังดึงชื่อจาก HIS…' : 'เช่น นายสมชาย ใจดี') + '">';
+      }
+      h += '<div class="lp-sub">ยาที่เบิก (จากขั้นตอนที่ 3)</div>';
+      h += lpState.manual.map(function (m, i) {
+        const ok = lpManualOk(m);
+        return '<div class="lp-drug"><input type="checkbox"' + (m.on ? ' checked' : '') + ' onchange="lpManualSet(' + i + ',\'on\',this.checked)">'
+          + '<div class="f"><div class="n">' + lpEsc(m.name) + '</div><div class="d">' + lpEsc(lpQty(m.qty, m.uom))
+          + (m.on ? (ok ? ' · <span style="color:#0f613b">✓ ระบุวิธีใช้ครบ</span>' : '') : ' · ไม่พิมพ์') + '</div>'
+          + (m.on ? '<label>วิธีให้ยา <span class="req">*</span></label><select onchange="lpManualSet(' + i + ',\'route\',this.value)"><option value="">— เลือก —</option>'
+            + LP_ROUTES.map(function (x) { return '<option' + (m.route === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'
+            + '<div class="lp-g2"><div><label>ขนาดยา <span class="req">*</span></label><input type="text" autocomplete="off" value="' + lpEsc(m.dose) + '" placeholder="เช่น 30 mg (1 mL)" oninput="lpManualSet(' + i + ',\'dose\',this.value)"></div>'
+            + '<div><label>ความถี่ <span class="req">*</span></label><select onchange="lpManualSet(' + i + ',\'freq\',this.value)"><option value="">— เลือก —</option>'
+            + LP_FREQS.map(function (x) { return '<option' + (m.freq === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div></div>' : '')
+          + '</div></div>';
+      }).join('');
+    }
+    h += '<button type="button" class="lp-btn" id="lpPrintBtn" style="margin-top:12px" onclick="lpPrint()" disabled>🖨 Print ฉลากยา</button><div class="lp-need" id="lpNeed"></div>';
+    body.innerHTML = h;
+    lpRefreshBtn();
+  }
+
+  // ── ส่งพิมพ์ + แถบ 0–100% ตามสถานะจริง: ส่ง (≤30%) → เข้าคิว (35%) → รอเครื่องห้องยา (≤95%) → ยืนยันพิมพ์เสร็จ 100% ──
+  function lpProgSet(pct, txt, err) {
+    document.getElementById('lpProg').style.display = 'block';
+    document.getElementById('lpBarI').style.width = Math.round(pct) + '%';
+    document.querySelector('#lpProg .lp-bar').classList.toggle('err', !!err);
+    if (txt != null) document.getElementById('lpStepTxt').innerHTML = txt;
+  }
+  function lpPrint() {
+    const c = lpCanPrint();
+    if (!c.ok || lpPrinting) return;
+    if (!lpLoadSession()) { lpShowLogin('หมดเวลาการใช้งาน กรุณากรอกรหัสพนักงานใหม่'); return; }
+    lpTouch();
+    const L = lpLabels();
+    lpPrinting = true;
+    const btn0 = document.getElementById('lpPrintBtn');
+    btn0.disabled = true; btn0.textContent = 'กำลังพิมพ์…';
+    Promise.race([lpLoadFont(), new Promise(function (r) { setTimeout(r, 4000); })]).then(function () { lpPrintSend(L); });
+  }
+  function lpPrintSend(L) {
+    const html = '<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><style>' + LP_LABEL_CSS + lpFontCss
+      + '@page{size:100mm 80mm;margin:0}html,body{margin:0;padding:0}'
+      + '.label-page{page-break-after:always;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}.label-page:last-child{page-break-after:auto;break-after:auto}'
+      + '</style></head><body>' + L.map(function (x, i) { return lpLabelHTML(x, i + 1, L.length); }).join('') + '</body></html>';
+    const btn = document.getElementById('lpPrintBtn');
+    const pctEl = document.getElementById('lpPctTxt');
+    const t0 = Date.now();
+    let pct = 2, phase = 'send', finished = false;
+    lpProgSet(pct, 'ส่งคำสั่งพิมพ์…');
+    clearInterval(lpProgTimer);
+    lpProgTimer = setInterval(function () {
+      const cap = phase === 'send' ? 30 : 95;
+      pct = Math.min(cap, pct + Math.max(0.15, (cap - pct) * (phase === 'send' ? 0.12 : 0.06)));
+      const sec = (Date.now() - t0) / 1000;
+      document.getElementById('lpBarI').style.width = Math.round(pct) + '%';
+      pctEl.textContent = Math.round(pct) + '% · ' + sec.toFixed(0) + ' วิ';
+      if (sec > 30 && phase === 'wait') document.getElementById('lpStepTxt').innerHTML = '⚠ เกิน 30 วินาทีแล้ว — ตรวจที่เครื่องพิมพ์ห้องยา หรือโทรแจ้งห้องยา (ห้ามกดส่งซ้ำ)';
+    }, 250);
+    const finish = function (ok, txt) {
+      if (finished) return;
+      finished = true;
+      clearInterval(lpProgTimer);
+      lpPrinting = false;
+      const sec = ((Date.now() - t0) / 1000).toFixed(1);
+      if (ok) {
+        lpProgSet(100, '<span style="color:#0f613b;font-weight:700">พิมพ์เสร็จ ✓ หยิบฉลากที่เครื่องพิมพ์ห้องยา</span>');
+        pctEl.textContent = '100% · ' + sec + ' วิ';
+        document.getElementById('labelStatus').value = 'พิมพ์ฉลากจากระบบแล้ว';
+        updateLabelStatusUI();
+        btn.textContent = '✓ พิมพ์แล้ว (กดพิมพ์ซ้ำได้)';
+      } else {
+        lpProgSet(pct, '<span style="color:var(--danger);font-weight:700">' + txt + '</span>', true);
+        pctEl.textContent = sec + ' วิ';
+        btn.textContent = '🖨 Print ฉลากยา (ลองใหม่)';
+      }
+      btn.disabled = false;
+    };
+    lpPost({ action: 'stickerPrint', token: lpToken, ref: lpState.hn, html: html }).then(function (res) {
+      if (res.status === 'auth') { finish(false, 'หมดเวลาการใช้งาน — กรอกรหัสพนักงานใหม่แล้วกดพิมพ์อีกครั้ง'); lpAuthFail(res.msg); return; }
+      if (res.status !== 'ok' || !res.jobId) { finish(false, 'ส่งพิมพ์ไม่สำเร็จ: ' + lpEsc(res.msg || 'unknown')); return; }
+      const dead = function (s) { return s === null || s === undefined || s > 60; };
+      phase = 'wait';
+      pct = Math.max(pct, 35);
+      lpProgSet(pct, dead(res.workerAgeSec) ? '⚠ ส่งเข้าคิวแล้ว แต่เครื่องห้องยายังไม่ตอบ — รอสักครู่ (ห้ามกดส่งซ้ำ)' : 'เครื่องห้องยารับงานแล้ว กำลังพิมพ์ฉลาก…');
+      const jobId = res.jobId;
+      const tick = function () {
+        if (finished) return;
+        fetch(WEBAPP_URL + '?action=getPrintJobStatus&wait=20&jobId=' + encodeURIComponent(jobId)).then(function (r) { return r.json(); }).then(function (s) {
+          if (s.jobStatus === 'PRINTED') return finish(true);
+          if (s.jobStatus === 'ERROR') return finish(false, '❌ ห้องยาพิมพ์ไม่สำเร็จ: ' + lpEsc(s.errorMsg || '') + ' — เขียนฉลากด้วยมือ (ทางเลือกอื่นด้านล่าง) และแจ้งห้องยา');
+          if (dead(s.workerAgeSec)) document.getElementById('lpStepTxt').innerHTML = '⚠ เครื่องห้องยาไม่ตอบ — ระบบกำลังเปิดใหม่อัตโนมัติ งานจะพิมพ์ออกเองเมื่อกลับมา ห้ามกดส่งซ้ำ ถ้าด่วนให้เขียนฉลากด้วยมือ';
+          if (Date.now() - t0 < 120000) setTimeout(tick, 200);
+          else finish(false, '⏳ ยังไม่ได้รับการยืนยันว่าพิมพ์เสร็จ — ตรวจที่เครื่องพิมพ์ห้องยา (Job ' + lpEsc(String(jobId).slice(0, 8)) + ')');
+        }).catch(function () { if (Date.now() - t0 < 120000) setTimeout(tick, 2000); else finish(false, 'เชื่อมต่อไม่สำเร็จ — ตรวจที่เครื่องพิมพ์ห้องยา'); });
+      };
+      tick();
+    }).catch(function (e) { finish(false, 'ส่งพิมพ์ไม่สำเร็จ (เน็ตมีปัญหา?): ' + lpEsc(e.message)); });
+  }
+  function lpReset() {
+    lpState = null; lpPrinting = false; lpBusy = false; clearInterval(lpProgTimer);
+    document.getElementById('lpBody').innerHTML = '';
+    document.getElementById('lpPreview').style.display = 'none';
+    document.getElementById('lpProg').style.display = 'none';
+    document.getElementById('lpLogin').style.display = 'none';
+    const b = document.getElementById('lpMainBtn');
+    b.textContent = '🖨 Print ฉลากยา'; b.disabled = false; b.classList.remove('lp-btn-ghost');
+    lpSetStatus('', '');
+  }
+  // HN เปลี่ยน = คนละผู้ป่วย → ล้างผลค้นเดิม + สถานะฉลาก กันพิมพ์/บันทึกฉลากผิดคน
+  document.getElementById('hn').addEventListener('input', function () {
+    if (lpState && lpState.hn !== this.value.trim()) {
+      lpReset();
+      const sel = document.getElementById('labelStatus');
+      if (sel.value === 'พิมพ์ฉลากจากระบบแล้ว') { sel.value = ''; updateLabelStatusUI(); }
+    }
+  });
+  window.addEventListener('resize', function () { if (lpState) lpRenderPreview(); });
+
   document.getElementById('boxForm').addEventListener('submit', function (ev) { submitBoxForm(ev, 'box'); });
   document.getElementById('orBoxForm').addEventListener('submit', function (ev) { submitBoxForm(ev, 'or'); });
 
