@@ -56,7 +56,15 @@
   .upd .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #2e9d63; margin-right: 5px; animation: fade 1.2s ease infinite alternate; }
 
   .sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
-  .sum div { background: #fff; border-radius: var(--radius-sm); padding: 10px 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .sum button { display: block; width: 100%; text-align: left; background: #fff; border-radius: var(--radius-sm); padding: 10px 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); border: 1.5px solid transparent; transition: border-color .15s ease, transform .15s ease, background .15s ease; }
+  .sum button:hover { border-color: var(--line); }
+  .sum button:active { transform: scale(.98); }
+  .sum button.on { border-color: var(--green); background: var(--green-soft); }
+  .sum button.y.on { border-color: #e0a100; background: var(--warn-soft); }
+  .sum button.r.on { border-color: var(--danger); background: var(--danger-soft); }
+  .sum button:disabled { opacity: .55; cursor: default; }
+  .fchip { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 13px; font-weight: 600; background: #fff; border: 1px solid #e3d3a8; border-radius: 999px; padding: 1px 4px 1px 10px; vertical-align: middle; }
+  .fchip button { font-size: 13px; color: var(--danger); padding: 0 6px; }
   .sum b { display: block; font-size: 22px; font-weight: 700; color: var(--green); }
   .sum span { font-size: 13px; color: var(--muted); }
   .sum .r b { color: var(--danger); } .sum .y b { color: var(--warn); }
@@ -237,7 +245,7 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
     { k: 'CPR', t: 'CPR Box', s: 'กล่อง 1-5' },
     { k: 'OR', t: 'OR Box' }
   ];
-  var S = { pin: '', cur: 'YELLOW', q: '', d: null, at: null, loading: false };
+  var S = { f: 'all', pin: '', cur: 'YELLOW', q: '', d: null, at: null, loading: false };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -302,12 +310,13 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
   }
   function renderSum(list) {
     var st = stats(list);
-    $('sum').innerHTML =
-      '<div><b>' + st.all + '</b><span>รายการยาในกล่อง</span></div>' +
-      '<div><b>' + st.ok + '</b><span>มียอด EXP ปกติ</span></div>' +
-      '<div class="y"><b>' + st.near + '</b><span>NEAR EXP (≤ ' + NEAR_DAYS + ' วัน)</span></div>' +
-      '<div class="r"><b>' + st.exp + '</b><span>หมดอายุ</span></div>' +
-      '<div class="r"><b>' + (st.miss + st.none) + '</b><span>ยังไม่บันทึก / ไม่มีของ</span></div>';
+    // (2026-12-03 ผู้ใช้สั่ง) กดการ์ดสรุป = กรองตารางให้เหลือเฉพาะยากลุ่มนั้น กดซ้ำ = ยกเลิก
+    var card = function (f, cls, n, label) {
+      return '<button type="button" class="' + cls + (S.f === f ? ' on' : '') + '" data-f="' + f + '"' + (n || f === 'all' ? '' : ' disabled') + '><b>' + n + '</b><span>' + label + '</span></button>';
+    };
+    $('sum').innerHTML = card('all', '', st.all, 'รายการยาในกล่อง') + card('ok', '', st.ok, 'มียอด EXP ปกติ') +
+      card('near', 'y', st.near, 'NEAR EXP (≤ ' + NEAR_DAYS + ' วัน)') + card('exp', 'r', st.exp, 'หมดอายุ') +
+      card('miss', 'r', st.miss + st.none, 'ยังไม่บันทึก / ไม่มีของ');
   }
   function orTag(c) {
     var o = ((S.d || {}).orBox || {})[c]; if (!o) return '';
@@ -336,13 +345,17 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
     renderTabs();
     var b = S.cur, all = boxData(b), q = S.q.trim().toLowerCase();
     renderSum(all);
-    var list = !q ? all : all.filter(function (x) {
-      return (x.n + ' ' + x.c + ' ' + x.lots.map(function (l) { return l.lot; }).join(' ')).toLowerCase().indexOf(q) >= 0;
+    var F = { ok: ['ok'], near: ['near'], exp: ['exp'], miss: ['miss', 'none'] }[S.f];
+    var list = all.filter(function (x) {
+      if (F && F.indexOf(x.status) < 0) return false;
+      return !q || (x.n + ' ' + x.c + ' ' + x.lots.map(function (l) { return l.lot; }).join(' ')).toLowerCase().indexOf(q) >= 0;
     });
+    var FN = { ok: 'มียอด EXP ปกติ', near: 'NEAR EXP', exp: 'หมดอายุ', miss: 'ยังไม่บันทึก / ไม่มีของ' }[S.f];
+    var chip = FN ? '<span class="fchip">แสดงเฉพาะ ' + esc(FN) + ' (' + list.length + ')<button type="button" data-f="all" aria-label="ล้างตัวกรอง">✕</button></span>' : '';
     var meta = BOXES.filter(function (x) { return x.k === b; })[0];
     var cls = 'card' + (S.shown !== b ? ' anim' : ''); S.shown = b;   // เลื่อนเข้าเฉพาะตอนเปลี่ยนกล่อง ไม่กะพริบตอนรีเฟรชอัตโนมัติ
-    if (!list.length) { $('out').innerHTML = '<div class="' + cls + '"><h2>' + esc(meta.t) + '</h2><div class="empty">' + (all.length ? 'ไม่พบยาที่ค้นหา' : 'ยังไม่มีรายการยาในกล่องนี้') + '</div></div>'; return; }
-    $('out').innerHTML = '<div class="' + cls + '"><h2>' + esc(meta.t) + (meta.s ? ' <span class="note">(' + esc(meta.s) + ' นับรวมเป็นชุดเดียว)</span>' : '') + '</h2>' +
+    if (!list.length) { $('out').innerHTML = '<div class="' + cls + '"><h2>' + esc(meta.t) + chip + '</h2><div class="empty">' + (all.length ? 'ไม่พบยาที่ตรงเงื่อนไข' : 'ยังไม่มีรายการยาในกล่องนี้') + '</div></div>'; return; }
+    $('out').innerHTML = '<div class="' + cls + '"><h2>' + esc(meta.t) + (meta.s ? ' <span class="note">(' + esc(meta.s) + ' นับรวมเป็นชุดเดียว)</span>' : '') + chip + '</h2>' +
       '<table><thead><tr><th style="width:36px">#</th><th>รายการยา</th><th style="text-align:right">จำนวนรวม</th><th>Lot · EXP · จำนวน</th></tr></thead><tbody>' +
       list.map(function (x, i) {
         var bad = x.status === 'exp' || x.status === 'miss' || x.status === 'none';
@@ -404,7 +417,12 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
       S.pin = pin; save(K_USER, { pin: pin, by: d.me }); apply(d); enter();
     }).catch(function () { btn.disabled = false; btn.textContent = 'เข้าสู่ระบบ'; er.textContent = 'เชื่อมต่อไม่ได้ กรุณาตรวจอินเทอร์เน็ต'; er.hidden = false; });
   });
-  $('tabs').addEventListener('click', function (e) { var t = e.target.closest('[data-b]'); if (!t) return; S.cur = t.dataset.b; try { history.replaceState(null, '', '#' + encodeURIComponent(S.cur)); } catch (eH) {} render(); });
+  $('tabs').addEventListener('click', function (e) { var t = e.target.closest('[data-b]'); if (!t) return; S.cur = t.dataset.b; S.f = 'all'; try { history.replaceState(null, '', '#' + encodeURIComponent(S.cur)); } catch (eH) {} render(); });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-f]'); if (!t || t.disabled) return;
+    S.f = (t.dataset.f === S.f || t.dataset.f === 'all') ? 'all' : t.dataset.f; render();
+    if (S.f !== 'all') { var o = $('out'); if (o.getBoundingClientRect().top > innerHeight * 0.6) o.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
   $('q').addEventListener('input', function (e) { S.q = e.target.value; render(); });
   $('btnRefresh').addEventListener('click', function () { refresh(false); });
   setInterval(function () { if (document.visibilityState === 'visible') refresh(true); }, POLL_MS);
