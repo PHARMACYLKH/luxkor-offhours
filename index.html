@@ -367,7 +367,16 @@
   @keyframes lpFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .lp-rx { border: 1.5px solid #dfe5e2; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; animation: lpFade .25s ease; }
   .lp-rx.on { border-color: #0f613b; background: #eef6f1; }
-  .lp-rx.off { opacity: .45; cursor: not-allowed; }
+  .lp-rx.off { opacity: .72; cursor: not-allowed; background: #f7f8f7; }
+  .lp-rx.off .t { color: #8a958f; }
+  /* (2026-12-03) รายการยา + วิธีใช้ย่อจาก HIS ใต้ใบสั่งแต่ละใบ */
+  .lp-rx .dl { margin-top: 5px; border-top: 1px dashed #dfe5e2; padding-top: 4px; }
+  .lp-rx .dl .i { font-size: 13px; line-height: 1.35; color: #24342c; padding: 1px 0; }
+  .lp-rx .dl .i b { font-family: Arial, sans-serif; font-size: 12px; font-weight: 700; }
+  .lp-rx .dl .i .q { font-family: Arial, sans-serif; font-size: 11.5px; color: #6b7a72; }
+  .lp-rx .dl .i .g { color: #0f613b; }
+  .lp-rx .dl .w { font-size: 12px; color: #8a958f; }
+  .lp-rx .dl .w.err { color: #b3261e; }
   .lp-rx input { width: auto; margin-top: 4px; }
   .lp-rx .t { font-weight: 700; font-family: Arial, sans-serif; font-size: 14px; }
   .lp-rx .s { font-size: 12.5px; color: #6b7a72; }
@@ -2362,11 +2371,12 @@
       items.forEach(function (it) { const d = lpParseLocal(it.createdAt); it._t = d; it._in = !!d && Math.abs(d.getTime() - now) <= LP_WINDOW_MS; });
       const inWin = items.filter(function (it) { return it._in; });
       lpState = { hn: hn, rxs: items, sel: -1, picked: new Set(), pt: ptAsLabelPt(), ptName: '', manual: null, rows: {} };
+      lpFetchRestDetails(lpState);
       if (!inWin.length) { lpSetStatus('', ''); lpStartManual(); return; }
       lpSetStatus('⏳ พบใบสั่งยา ' + inWin.length + ' ใบในช่วง ±3 ชม. — กำลังดึงรายการยา…', '');
       // ดึงรายละเอียดทุกใบในช่วงพร้อมกัน — สลับใบได้ทันทีไม่ต้องรอ
       return Promise.all(inWin.map(function (it) {
-        return lpRelay('label', it.id).then(function (d) { lpState.rows[it.id] = d; })
+        return lpRelay('label', it.id).then(function (d) { lpState.rows[it.id] = d; lpRefreshRxList(); })
           .catch(function (e) { if (e.message === 'auth') throw e; lpState.rows[it.id] = { status: 'error', msg: e.message }; });
       })).then(function () { lpSetStatus('', ''); lpPickRx(items.indexOf(inWin[0])); });
     }).catch(function (e) {
@@ -2522,8 +2532,28 @@
         + '<input type="radio" name="lpRx" tabindex="-1"' + (on ? ' checked' : '') + (it._in ? '' : ' disabled') + '>'
         + '<div><div class="t">' + lpEsc(it.id) + (it.isStat ? ' <span class="lp-badge" style="background:#fde8e6;color:#b3261e">STAT</span>' : '')
         + '<span class="lp-badge' + (it._in ? '' : ' out') + '">' + (it._in ? 'ภายใน ±3 ชม.' : 'นอกช่วงเวลา') + '</span></div>'
-        + '<div class="s">' + meta + '</div></div></div>';
+        + '<div class="s">' + meta + '</div>' + lpRxDrugsHTML(it) + '</div></div>';
     }).join('');
+  }
+  // (2026-12-03 ผู้ใช้สั่ง) แตกรายการยาของแต่ละใบ + วิธีใช้ตาม HIS แบบย่อ — ทุกใบรวมใบนอกช่วงเวลา (ดูได้ แต่เลือกพิมพ์ไม่ได้)
+  function lpRxDrugsHTML(it) {
+    const d = lpState.rows[it.id];
+    if (!d) return '<div class="dl"><div class="w">⏳ กำลังดึงรายการยา…</div></div>';
+    if (d.status !== 'ok') return '<div class="dl"><div class="w err">ดึงรายการยาไม่สำเร็จ</div></div>';
+    if (!(d.rows || []).length) return '<div class="dl"><div class="w">ไม่มีรายการยาในใบนี้</div></div>';
+    return '<div class="dl">' + d.rows.map(function (r) {
+      return '<div class="i">• <b>' + lpEsc(r.tradeName || r.genericName || '') + '</b>'
+        + (lpQty(r.qty, r.uom) ? ' <span class="q">× ' + lpEsc(lpQty(r.qty, r.uom)) + '</span>' : '')
+        + (r.sig ? ' — <span class="g">' + lpEsc(r.sig) + '</span>' : ' — <span class="w err">ไม่มีวิธีใช้ใน HIS</span>') + '</div>';
+    }).join('') + '</div>';
+  }
+  function lpRefreshRxList() { const el = document.getElementById('lpRxList'); if (el && lpState) el.innerHTML = lpRxListHTML(); }
+  // ใบนอกช่วง ±3 ชม. — ดึงรายละเอียดเบื้องหลัง (ไม่บล็อกการเลือก/พิมพ์) ล่าสุดก่อน สูงสุด 10 ใบ
+  function lpFetchRestDetails(st) {
+    st.rxs.filter(function (it) { return !it._in; }).slice(0, 10).forEach(function (it) {
+      lpRelay('label', it.id).then(function (d) { if (st === lpState) { st.rows[it.id] = d; lpRefreshRxList(); } })
+        .catch(function (e) { if (st === lpState && e.message !== 'auth') { st.rows[it.id] = { status: 'error', msg: e.message }; lpRefreshRxList(); } });
+    });
   }
   function lpRender() {
     const body = document.getElementById('lpBody');
@@ -2531,7 +2561,7 @@
     let h = '';
     if (lpState.rxs.length) {
       h += '<div class="lp-sub">เลือกใบสั่งยา</div><div class="hint" style="margin:-2px 0 8px">HN <b>' + lpEsc(lpState.hn) + '</b> · เลือกได้เฉพาะใบสั่งที่แพทย์สั่งภายใน ±3 ชม. จากเวลาปัจจุบัน (' + lpHHMM(new Date()) + ' น.)</div>';
-      h += lpRxListHTML();
+      h += '<div id="lpRxList">' + lpRxListHTML() + '</div>';
     }
     if (lpState.mode === 'A') {
       const it = lpState.rxs[lpState.sel], d = lpState.rows[it.id] || {};
