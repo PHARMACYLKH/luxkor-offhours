@@ -809,7 +809,7 @@
     </div>
 
     <div class="card">
-      <h2>5. ฉลากยา (Sticker) และการขานซ้ำ</h2>
+      <h2>5. ฉลากยา (Sticker) และ Independent Double Check</h2>
       <label>สถานะฉลากยา <span class="req">*</span></label>
       <select id="labelStatus" required onchange="updateLabelStatusUI()">
         <option value="">— เลือก —</option>
@@ -821,7 +821,7 @@
 
       <div class="checkbox-row">
         <input type="checkbox" id="readBack" required>
-        <span>ผู้หยิบยาและผู้ตรวจสอบร่วม <b>ขานซ้ำ (read-back)</b> แล้ว: ชื่อผู้ป่วย/HN, ชื่อยา, ความแรง, ขนาดยา, วิธีให้ยา — คำสั่งแพทย์ ฉลาก และยาจริงตรงกัน</span>
+        <span>บุคลากรได้ทำการ <b>Independent Double Check</b> แล้ว</span>
       </div>
     </div>
 
@@ -857,7 +857,7 @@
       <h2 id="evidenceTitle">6. หลักฐาน</h2>
       <div class="checkbox-row">
         <input type="checkbox" id="evidenceConfirm" required>
-        <span>ส่งภาพถ่ายใบสั่งยา/กล่องยาให้เภสัชกร on-call ทาง LINE แล้ว</span>
+        <span>ส่งภาพถ่ายยาที่เบิกให้หัวหน้าแผนกเภสัชกรรมทาง LINE แล้ว</span>
       </div>
     </div>
 
@@ -1363,7 +1363,7 @@
       showToast('พิมพ์ฉลากย้อนหลังได้เฉพาะยาช่วยชีวิต (STAT: ACLS, Anaphylaxis, Hypoglycemia รุนแรง, ชักต่อเนื่อง) เท่านั้น', 'error'); return;
     }
     if (!document.getElementById('readBack').checked) {
-      showToast('กรุณายืนยันการขานซ้ำ (read-back) ก่อนบันทึก', 'error'); return;
+      showToast('กรุณายืนยันว่าทำ Independent Double Check แล้ว ก่อนบันทึก', 'error'); return;
     }
     const reasonSelectVal = currentTier === 'B' ? document.getElementById('reasonSelect').value : '';
     if (currentTier === 'B' && !reasonSelectVal) { showToast('กรุณาเลือกเหตุผลที่ต้องเข้าห้องยา', 'error'); return; }
@@ -1391,7 +1391,7 @@
       tierABoxes: currentTier === 'A' ? tierABoxes.join(', ') : '',
       labelStatus: labelStatusVal,
       readBack: document.getElementById('readBack').checked,
-      evidenceConfirm: document.getElementById('evidenceConfirm').checked ? 'ส่งภาพถ่ายใบสั่งยา/กล่องยาให้เภสัชกร on-call ทาง LINE แล้ว' : ''
+      evidenceConfirm: document.getElementById('evidenceConfirm').checked ? 'ส่งภาพถ่ายยาที่เบิกให้หัวหน้าแผนกเภสัชกรรมทาง LINE แล้ว' : ''
     };
 
     const btn = document.getElementById('submitBtn');
