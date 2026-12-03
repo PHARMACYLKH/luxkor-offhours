@@ -35,6 +35,7 @@
   .top-in { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
   .top h1 { margin: 0; font-size: 20px; font-weight: 600; flex: 1; }
   .top .ro { font-size: 13px; background: rgba(255,255,255,.18); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+  .top .back { color: #fff; text-decoration: none; font-size: 28px; line-height: 1; padding: 0 6px 4px 0; }
   .top button { color: #fff; font-size: 14px; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.14); }
   .wrap { max-width: 980px; margin: 0 auto; padding: 0 16px 60px; }
 
@@ -194,9 +195,9 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
 
 <div id="app" hidden>
   <div class="top"><div class="top-in">
+    <a class="back" href="count.html" aria-label="กลับเมนูห้องยา">‹</a>
     <h1>ยาในกล่องยา</h1><span class="ro">ดูอย่างเดียว</span>
     <button type="button" id="btnRefresh">รีเฟรช</button>
-    <button type="button" id="btnOut">ออก</button>
   </div></div>
   <div class="wrap">
     <div class="tabs" id="tabs"></div>
@@ -378,7 +379,6 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
   $('tabs').addEventListener('click', function (e) { var t = e.target.closest('[data-b]'); if (!t) return; S.cur = t.dataset.b; try { history.replaceState(null, '', '#' + encodeURIComponent(S.cur)); } catch (eH) {} render(); });
   $('q').addEventListener('input', function (e) { S.q = e.target.value; render(); });
   $('btnRefresh').addEventListener('click', function () { refresh(false); });
-  $('btnOut').addEventListener('click', function () { save(K_USER, null); $('inPin').value = ''; logout(''); });
   setInterval(function () { if (document.visibilityState === 'visible') refresh(true); }, POLL_MS);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && S.at && Date.now() - S.at > 20000) refresh(true); });
 
