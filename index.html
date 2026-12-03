@@ -398,6 +398,24 @@
   .lp-stage .label-page { transform: scale(var(--lps, 1)); transform-origin: 0 0; box-shadow: 0 3px 14px rgba(0,0,0,.35); }
   .lp-alt { margin-top: 12px; font-size: 13.5px; }
   .lp-alt summary { cursor: pointer; color: #6b7a72; }
+  /* (2026-12-03) ขั้น 1: HN/AN + การ์ดผู้ป่วยแบบ medrec.html */
+  .pt-mode { display: flex; gap: 6px; margin-bottom: 8px; }
+  .pt-mode button { flex: 1; padding: 9px; border: 1.5px solid #dbe3df; border-radius: 10px; background: #fff; color: var(--green-dark); font: inherit; font-weight: 700; cursor: pointer; transition: all .15s; }
+  .pt-mode button.on { background: #0f613b; border-color: #0f613b; color: #fff; }
+  .an-row { display: flex; gap: 8px; align-items: stretch; }
+  .an-pre { flex: none; padding: 0 14px; border: 1.5px solid #dbe3df; border-radius: 10px; background: #eef6f1; color: #0f613b; font-family: Arial, sans-serif; font-size: 17px; font-weight: 700; letter-spacing: 1px; cursor: pointer; }
+  .an-row input { flex: 1; font-family: Arial, sans-serif; letter-spacing: 2px; font-size: 17px; }
+  .pt-ldr { padding: 14px 0 8px; } .pt-ldr svg { width: 130px; }
+  .pv { position: relative; margin-top: 12px; border-radius: 12px; background: #eef6f1; padding: 12px 14px; animation: lpFade .3s ease; overflow: hidden; }
+  .pvph { float: right; width: 64px; height: 80px; object-fit: cover; border-radius: 8px; margin: 0 0 6px 10px; border: 1px solid #cfe0d6; }
+  .pv .nm { font-size: 19px; font-weight: 700; color: var(--green-dark); line-height: 1.3; padding-right: 30px; }
+  .pv .ids { font-size: 14px; color: #6b7a73; margin-bottom: 6px; font-family: Arial, sans-serif; }
+  .pv dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 6px 0 0; font-size: 14.5px; clear: right; }
+  .pv dt { color: #6b7a73; } .pv dd { margin: 0; font-weight: 600; }
+  .pv-re { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: none; border-radius: 50%; background: rgba(15,97,59,.1); color: #0f613b; font-size: 17px; cursor: pointer; }
+  .pvph + .pv-re { right: 84px; }
+  .allergy-line { font-size: 14.5px; font-weight: 700; margin: 2px 0; }
+  .allergy-line.nkda { color: #2e7d32; font-weight: 600; } .allergy-line.pending { color: #e65100; } .allergy-line.known { color: #c62828; } .allergy-line.unknown { color: #5f6368; }
 </style>
 </head>
 <body>
@@ -800,8 +818,28 @@
       <div id="nurseDupWarning" class="hint" style="display:none;color:var(--danger);font-weight:600;">⚠ ชื่อผู้หยิบยาและ Double Checker ต้องไม่ซ้ำกัน กรุณาใส่ชื่อใหม่</div>
       <div class="hint">ต้องเป็นคนละคนกับผู้หยิบยา</div>
 
-      <label>HN ผู้ป่วย <span class="req">*</span></label>
-      <input type="text" id="hn" required autocomplete="off">
+      <label>ผู้ป่วย <span class="req">*</span></label>
+      <div class="pt-mode" role="tablist">
+        <button type="button" id="ptModeHN" class="on" onclick="ptSetMode('HN')">HN</button>
+        <button type="button" id="ptModeAN" onclick="ptSetMode('AN')">AN (ผู้ป่วยใน)</button>
+      </div>
+      <div id="ptHNWrap"><input type="text" id="hn" required autocomplete="off" inputmode="numeric" placeholder="กรอก HN"></div>
+      <div id="ptANWrap" class="an-row" style="display:none">
+        <button type="button" id="anPre" class="an-pre" onclick="ptTogglePre()" title="แตะเพื่อสลับเป็นปีก่อน (admit ข้ามปี)">6900</button>
+        <input type="text" id="an3" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="3 หลักท้าย">
+      </div>
+      <div class="hint">กรอกเสร็จ ระบบดึงข้อมูลผู้ป่วยจาก HIS อัตโนมัติ — AN = ปี พ.ศ. 2 หลัก + 00 + เลข 3 หลัก (แตะเลขหน้าเพื่อสลับปี)</div>
+      <div id="lpLogin" class="lp-box" style="display:none">
+        <label>รหัสพนักงาน (5 หลัก) — ใช้ดูข้อมูลผู้ป่วยและสั่งพิมพ์ฉลาก <span class="req">*</span></label>
+        <div class="lp-row">
+          <input type="password" id="lpEmp" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="•••••" oninput="this.value=this.value.replace(/\D/g,'').slice(0,5)" onkeydown="if(event.key==='Enter'){event.preventDefault();lpDoLogin();}">
+          <button type="button" class="lp-btn lp-btn-sm" onclick="lpDoLogin()">ยืนยัน</button>
+        </div>
+        <div class="hint" id="lpLoginMsg">ใช้รหัสพนักงานเดียวกับหน้าพิมพ์ฉลากยา (Sticker) — ใช้ครั้งเดียว จำไว้ตลอดการใช้งานในแท็บนี้</div>
+      </div>
+      <div id="ptMsg" class="hint" style="display:none;font-weight:600"></div>
+      <div id="ptLoader" hidden></div>
+      <div id="ptView" hidden></div>
     </div>
 
     <div class="card">
@@ -854,14 +892,6 @@
       <div id="lpStart">
         <button type="button" class="lp-btn" id="lpMainBtn" onclick="lpBegin()">🖨 Print ฉลากยา</button>
         <div class="hint">ระบบจะค้นใบสั่งยาของ HN นี้ใน HIS ที่แพทย์สั่งภายใน ±3 ชั่วโมงจากเวลาปัจจุบัน แล้วส่งพิมพ์ฉลากที่เครื่องพิมพ์ห้องยา</div>
-      </div>
-      <div id="lpLogin" class="lp-box" style="display:none">
-        <label>รหัสพนักงานผู้สั่งพิมพ์ (5 หลัก) <span class="req">*</span></label>
-        <div class="lp-row">
-          <input type="password" id="lpEmp" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="•••••" oninput="this.value=this.value.replace(/\D/g,'').slice(0,5)" onkeydown="if(event.key==='Enter'){event.preventDefault();lpDoLogin();}">
-          <button type="button" class="lp-btn lp-btn-sm" onclick="lpDoLogin()">ยืนยัน</button>
-        </div>
-        <div class="hint" id="lpLoginMsg">ใช้รหัสพนักงานเดียวกับหน้าพิมพ์ฉลากยา (Sticker) — ใช้ครั้งเดียว จำไว้ตลอดการใช้งานในแท็บนี้</div>
       </div>
       <div id="lpStatus" class="hint" style="display:none"></div>
       <div id="lpBody"></div>
@@ -1412,6 +1442,7 @@
     if (checkDuplicateNurses()) {
       showToast('ชื่อผู้หยิบยาและ Double Checker ห้ามซ้ำกัน กรุณาใส่ชื่อใหม่', 'error'); return;
     }
+    if (!ptCurrentHN()) { showToast(PT.mode === 'AN' ? 'ยังไม่ได้ข้อมูลผู้ป่วยจาก AN — แตะ ↻ ดึงใหม่ หรือสลับไปกรอก HN' : 'กรุณากรอก HN ผู้ป่วย', 'error'); return; }
     if (!currentTier) { showToast('กรุณาเลือก Tier A (ยาในกล่อง) หรือ Tier B (เปิดห้องยา)', 'error'); return; }
     const tierABoxes = Array.prototype.map.call(document.querySelectorAll('input[name=tierABox]:checked'), function (c) { return c.value; });
     if (currentTier === 'A' && !tierABoxes.length) { showToast('กรุณาเลือกว่านำยามาจากกล่องไหน', 'error'); return; }
@@ -1446,7 +1477,7 @@
       doctorName: document.getElementById('doctorName').value.trim(),
       nurse1: document.getElementById('nurse1').value.trim(),
       nurse2: document.getElementById('nurse2').value.trim(),
-      hn: document.getElementById('hn').value.trim(),
+      hn: ptCurrentHN(),
       tier: currentTier === 'A' ? 'Tier A' : 'Tier B',
       drugs: drugResult.items,
       isStat: isStat ? ('ใช่ (STAT) - ' + statReasonVal) : 'ไม่ใช่',
@@ -1484,6 +1515,7 @@
           document.getElementById('drugRowsContainer').innerHTML = '';
           addDrugRow(); // เคลียร์กลับเหลือแถวยาแถวเดียวว่างๆ
           lpReset(); // ล้างผลค้นใบสั่ง/ฉลากของผู้ป่วยก่อนหน้า
+          ptSetMode(PT.mode); // ล้างการ์ดผู้ป่วย
         } else {
           hideSaveOverlay();
           showToast(res.msg || 'เกิดข้อผิดพลาด', 'error');
@@ -2225,6 +2257,7 @@
     const m = document.getElementById('lpLoginMsg');
     m.textContent = msg || 'ใช้รหัสพนักงานเดียวกับหน้าพิมพ์ฉลากยา (Sticker) — กรอกครั้งเดียว ใช้ได้ตลอดการใช้งานในแท็บนี้';
     m.style.color = msg ? 'var(--danger)' : '';
+    document.getElementById('lpLogin').scrollIntoView({ behavior: 'smooth', block: 'center' });
     setTimeout(function () { document.getElementById('lpEmp').focus(); }, 50);
   }
   function lpDoLogin() {
@@ -2238,13 +2271,13 @@
       lpToken = res.token; lpTouch();
       try { sessionStorage.setItem('stk_session', JSON.stringify({ token: res.token, name: res.name, exp: Date.now() + (res.ttlSec || 7200) * 1000 - 60000 })); } catch (e) {}
       document.getElementById('lpLogin').style.display = 'none';
-      lpBegin();
+      const next = lpAfterLogin || lpBegin; lpAfterLogin = null; next();
     }).catch(function () { msgEl.textContent = 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง'; msgEl.style.color = 'var(--danger)'; });
   }
 
   // ขอข้อมูล HIS ผ่าน GAS → LKPC-08 (wait=20 = รอผลในคำขอเดียว) — data รูปเดียวกับ sticker.html
-  function lpRelay(kind, q) {
-    return lpPost({ action: 'stickerLookup', token: lpToken, kind: kind, q: q, wait: 20 }).then(function (res) {
+  function lpRelay(kind, q, extra) {
+    return lpPost(Object.assign({ action: 'stickerLookup', token: lpToken, kind: kind, q: q, wait: 20 }, extra || {})).then(function (res) {
       if (res.status === 'auth') { lpAuthFail(res.msg); throw new Error('auth'); }
       if (res.status !== 'ok') throw new Error(res.msg || 'ส่งคำขอไม่สำเร็จ');
       if (res.state === 'done') return res.data || {};
@@ -2289,10 +2322,10 @@
 
   function lpBegin() {
     if (lpBusy || lpPrinting) return;
-    const hn = document.getElementById('hn').value.trim();
-    if (!hn) { showToast('กรุณากรอก HN ผู้ป่วยในขั้นตอนที่ 1 ก่อน', 'error'); document.getElementById('hn').focus(); return; }
+    const hn = ptCurrentHN();
+    if (!hn) { showToast('กรุณากรอก HN หรือ AN ผู้ป่วยในขั้นตอนที่ 1 ให้ดึงข้อมูลผู้ป่วยสำเร็จก่อน', 'error'); document.getElementById(PT.mode === 'HN' ? 'hn' : 'an3').focus(); return; }
     if (!/^[0-9A-Za-z-]{1,20}$/.test(hn)) { showToast('HN ไม่ถูกต้อง', 'error'); return; }
-    if (!lpLoadSession()) { lpShowLogin(''); return; }
+    if (!lpLoadSession()) { lpAfterLogin = null; lpShowLogin(''); return; }
     lpTouch();
     lpLoadFont();
     lpBusy = true;
@@ -2304,11 +2337,11 @@
     lpSetStatus('⏳ กำลังค้นใบสั่งยาของ HN ' + lpEsc(hn) + ' ใน HIS…', '');
     const now = Date.now();
     lpRelay('hn', hn).then(function (res) {
-      if (document.getElementById('hn').value.trim() !== hn) return;   // HN ถูกแก้ระหว่างค้น → ทิ้งผลเดิม
+      if (ptCurrentHN() !== hn) return;   // HN ถูกแก้ระหว่างค้น → ทิ้งผลเดิม
       const items = (res && res.status === 'ok' && res.items) || [];
       items.forEach(function (it) { const d = lpParseLocal(it.createdAt); it._t = d; it._in = !!d && Math.abs(d.getTime() - now) <= LP_WINDOW_MS; });
       const inWin = items.filter(function (it) { return it._in; });
-      lpState = { hn: hn, rxs: items, sel: -1, picked: new Set(), pt: null, ptName: '', manual: null, rows: {} };
+      lpState = { hn: hn, rxs: items, sel: -1, picked: new Set(), pt: ptAsLabelPt(), ptName: '', manual: null, rows: {} };
       if (!inWin.length) { lpSetStatus('', ''); lpStartManual(); return; }
       lpSetStatus('⏳ พบใบสั่งยา ' + inWin.length + ' ใบในช่วง ±3 ชม. — กำลังดึงรายการยา…', '');
       // ดึงรายละเอียดทุกใบในช่วงพร้อมกัน — สลับใบได้ทันทีไม่ต้องรอ
@@ -2318,7 +2351,7 @@
       })).then(function () { lpSetStatus('', ''); lpPickRx(items.indexOf(inWin[0])); });
     }).catch(function (e) {
       if (e.message === 'auth') return;
-      lpState = { hn: hn, rxs: [], sel: -1, picked: new Set(), pt: null, ptName: '', manual: null, rows: {} };
+      lpState = { hn: hn, rxs: [], sel: -1, picked: new Set(), pt: ptAsLabelPt(), ptName: '', manual: null, rows: {} };
       lpStartManual();
       lpSetStatus('⚠ ค้นใบสั่งยาใน HIS ไม่สำเร็จ (' + lpEsc(e.message) + ') — กด "ค้นใบสั่งยาใหม่" หรือระบุวิธีใช้เองด้านล่าง', 'err');
     }).finally(function () {
@@ -2618,6 +2651,199 @@
     }
   });
   window.addEventListener('resize', function () { if (lpState) lpRenderPreview(); });
+
+
+  /* ══════════════════════════════════════════════════════════════
+     (2026-12-03 ผู้ใช้สั่ง) ขั้นตอนที่ 1: ผู้ป่วย = เลือก HN หรือ AN แล้วดึงข้อมูลผู้ป่วยอัตโนมัติ
+     แสดงแบบเดียวกับ Med Rec (medrec.html renderPt) + แพ้ยาแบบ Drug Profile ; แถบโหลด 0–100% แบบหน้านับ stock
+     - AN = <ปี พ.ศ. 2 หลัก>00<3 หลัก> (เช่น 6900148) — ใช้ stickerLookup kind 'an' ตัวเดียวกับ Med Rec
+       (LKPC-08 เตรียมข้อมูลผู้ป่วยใน admit ไว้ทุก ~3 นาที → ตอบทันที)
+     - HN = stickerLookup kind 'pt' → his_bridge /patientByHN (GET อย่างเดียว)
+     ต้องมี token รหัสพนักงาน (Sticker_Access) ก่อนดูข้อมูลผู้ป่วย (PDPA) — กล่องรหัสอยู่ใต้ช่อง HN/AN
+     ค่า HN ที่ส่งบันทึก (payload.hn / คอลัมน์เดิม) = HN จริงเสมอ — โหมด AN ใช้ HN ที่ได้จากข้อมูลผู้ป่วย
+     ══════════════════════════════════════════════════════════════ */
+  const PT = { mode: 'HN', key: '', data: null, hn: '', seq: 0, timer: 0 };
+  const PT_LD = { t: 0, ms: 6000, h: 0 };
+  try { PT_LD.ms = Number(localStorage.getItem('lkh_oh_ptms')) || 6000; } catch (e) {}
+  let lpAfterLogin = null;
+
+  function ptAnPrefixes() { const be = new Date().getFullYear() + 543; return [String(be % 100).padStart(2, '0') + '00', String((be - 1) % 100).padStart(2, '0') + '00']; }
+  function ptTogglePre() { const p = ptAnPrefixes(), el = document.getElementById('anPre'); el.textContent = el.textContent === p[0] ? p[1] : p[0]; ptOnAnInput(); }
+  function ptKey() {
+    if (PT.mode === 'HN') return document.getElementById('hn').value.trim();
+    const d = document.getElementById('an3').value;
+    return /^\d{3}$/.test(d) ? document.getElementById('anPre').textContent + d : '';
+  }
+  // HN ที่ใช้จริง (บันทึก/ค้นใบสั่งยา): ได้จากข้อมูลผู้ป่วย ; โหมด HN ที่ดึงข้อมูลไม่สำเร็จ ใช้ที่พิมพ์ไว้
+  function ptCurrentHN() {
+    if (PT.hn) return PT.hn;
+    return PT.mode === 'HN' ? document.getElementById('hn').value.trim() : '';
+  }
+  function ptSetMode(m) {
+    PT.mode = m;
+    document.getElementById('ptModeHN').classList.toggle('on', m === 'HN');
+    document.getElementById('ptModeAN').classList.toggle('on', m === 'AN');
+    document.getElementById('ptHNWrap').style.display = m === 'HN' ? '' : 'none';
+    document.getElementById('ptANWrap').style.display = m === 'AN' ? '' : 'none';
+    document.getElementById('hn').required = m === 'HN';
+    document.getElementById('an3').required = m === 'AN';
+    if (m === 'AN' && !document.getElementById('an3').value) document.getElementById('anPre').textContent = ptAnPrefixes()[0];
+    ptClear();
+    setTimeout(function () { document.getElementById(m === 'HN' ? 'hn' : 'an3').focus(); }, 30);
+  }
+  function ptClear() {
+    PT.key = ''; PT.data = null; PT.hn = ''; PT.seq++;
+    clearTimeout(PT.timer); ptLdHide();
+    const v = document.getElementById('ptView'); v.hidden = true; v.innerHTML = '';
+    ptMsg('', '');
+    if (typeof lpReset === 'function' && lpState) {
+      lpReset();
+      const sel = document.getElementById('labelStatus');
+      if (sel.value === 'พิมพ์ฉลากจากระบบแล้ว') { sel.value = ''; updateLabelStatusUI(); }
+    }
+  }
+  function ptMsg(t, kind) {
+    const el = document.getElementById('ptMsg');
+    el.textContent = t || ''; el.style.display = t ? 'block' : 'none';
+    el.style.color = kind === 'err' ? 'var(--danger)' : kind === 'warn' ? '#8a5a00' : '';
+  }
+  function ptOnHnInput() {
+    const k = ptKey();
+    if (k !== PT.key) { const keep = document.getElementById('hn').value; ptClear(); document.getElementById('hn').value = keep; }
+    clearTimeout(PT.timer);
+    if (k.length >= 6) PT.timer = setTimeout(function () { ptFetch(false); }, 900);   // พิมพ์หยุด ~1 วิ = กรอกเสร็จ
+  }
+  function ptOnAnInput() {
+    const el = document.getElementById('an3');
+    el.value = el.value.replace(/\D/g, '').slice(0, 3);
+    if (ptKey() !== PT.key) ptClear();
+    if (el.value.length === 3) ptFetch(false);   // ครบ 3 หลัก = ดึงทันที
+  }
+
+  // แถบโหลด: % เดินตามเวลาที่ใช้ครั้งก่อน ค้างไม่เกิน 95% จนข้อมูลมาจริงแล้วเป็น 100% (แบบ medrec.html)
+  function ptLdShow(txt) {
+    const el = document.getElementById('ptLoader');
+    el.innerHTML = '<div class="ldr pt-ldr" role="status" aria-live="polite"><svg viewBox="0 0 960.55 484.69" aria-label="Lux Kor Hospital"><use href="#luxkorLogo"></use></svg>'
+      + '<div class="ldr-bar"><i></i></div><div class="ldr-pct">0%</div><div class="ldr-sub">' + lpEsc(txt) + '</div></div>';
+    el.hidden = false; PT_LD.t = Date.now(); clearInterval(PT_LD.h);
+    PT_LD.h = setInterval(function () { ptLdSet(Math.min(95, Math.round(100 * (1 - Math.exp(-2.3 * (Date.now() - PT_LD.t) / PT_LD.ms))))); }, 120);
+  }
+  function ptLdSet(p) { const el = document.getElementById('ptLoader'), b = el.querySelector('.ldr-bar i'), t = el.querySelector('.ldr-pct'); if (b) b.style.width = p + '%'; if (t) t.textContent = p + '%'; }
+  function ptLdText(t) { const x = document.getElementById('ptLoader').querySelector('.ldr-sub'); if (x) x.textContent = t; }
+  function ptLdFinish() {
+    clearInterval(PT_LD.h); ptLdSet(100);
+    const ms = Date.now() - PT_LD.t; PT_LD.ms = Math.max(1500, Math.round(PT_LD.ms * 0.4 + ms * 0.6));
+    try { localStorage.setItem('lkh_oh_ptms', String(PT_LD.ms)); } catch (e) {}
+    return new Promise(function (r) { setTimeout(r, 250); });
+  }
+  function ptLdHide() { clearInterval(PT_LD.h); const el = document.getElementById('ptLoader'); el.hidden = true; el.innerHTML = ''; }
+
+  function ptFetch(force) {
+    const key = ptKey();
+    if (!key) { ptMsg(PT.mode === 'HN' ? 'กรุณากรอก HN' : 'กรุณากรอก AN 3 หลักท้าย', 'err'); return; }
+    if (!/^[0-9A-Za-z-]{1,20}$/.test(key)) { ptMsg('HN/AN ไม่ถูกต้อง', 'err'); return; }
+    if (!force && key === PT.key && (PT.data || PT.busy)) return;
+    if (!lpLoadSession()) { lpAfterLogin = function () { ptFetch(true); }; lpShowLogin(''); return; }
+    lpTouch(); lpLoadFont();
+    clearTimeout(PT.timer);
+    const seq = ++PT.seq, mode = PT.mode;
+    PT.key = key; PT.data = null; PT.hn = ''; PT.busy = true;
+    document.getElementById('ptView').hidden = true; ptMsg('', '');
+    ptLdShow('กำลังดึงข้อมูลผู้ป่วยจาก HIS');
+    const once = function (fresh) {
+      return lpRelay(mode === 'HN' ? 'pt' : 'an', key, fresh ? { fresh: 1 } : null).then(function (d) {
+        const p = ptNormalize(mode, key, d);
+        // AN: ข้อมูลที่เตรียมไว้ล่วงหน้าไม่ครบ (ไม่มีชื่อ/HN) → ดึงสดจาก HIS ต่อทันที
+        if (mode === 'AN' && !fresh && d && d.prefetchedAt && (!p || !p.name || !p.hn)) { ptLdText('ข้อมูลที่เตรียมไว้ไม่ครบ — กำลังดึงข้อมูลสดจาก HIS…'); return once(true); }
+        return p;
+      });
+    };
+    once(false).then(function (p) {
+      if (seq !== PT.seq) return;
+      return ptLdFinish().then(function () {
+        if (seq !== PT.seq) return;
+        ptLdHide();
+        if (!p) {
+          ptMsg(mode === 'HN' ? 'ไม่พบ HN นี้ใน HIS — ตรวจสอบเลข HN อีกครั้ง' : 'ไม่พบข้อมูล AN ' + key + ' — ตรวจสอบเลข AN (แตะเลขหน้าเพื่อสลับปี) หรือสลับไปกรอก HN', 'err');
+          return;
+        }
+        PT.data = p; PT.hn = p.hn || (mode === 'HN' ? key : '');
+        if (mode === 'AN') document.getElementById('hn').value = PT.hn;
+        ptRender();
+      });
+    }).catch(function (e) {
+      if (seq !== PT.seq) return;
+      ptLdHide();
+      if (e.message === 'auth') { lpAfterLogin = function () { ptFetch(true); }; return; }
+      ptMsg('ดึงข้อมูลผู้ป่วยไม่สำเร็จ (' + e.message + ')' + (mode === 'HN' ? ' — บันทึกด้วย HN ที่กรอกได้ หรือแตะ ↻ เพื่อลองใหม่' : ' — แตะ ↻ เพื่อลองใหม่ หรือสลับไปกรอก HN'), 'err');
+    }).finally(function () { if (seq === PT.seq) PT.busy = false; });
+  }
+
+  // แปลงผลทั้ง 2 แบบให้เป็นรูปเดียว (ชื่อ field ตาม medrec.html)
+  function ptNormalize(mode, key, d) {
+    if (!d) return null;
+    if (mode === 'HN') {
+      if (d.status !== 'ok') return null;
+      return { hn: d.hn || key, an: d.an || '', name: d.patientNameTh || '', gender: d.gender || '', birthDate: d.birthDate || '', age: d.age || '',
+        weight: d.weight || '', height: d.height || '', room: d.room || '', dept: d.patientType || d.department || '', doctor: d.doctor || '',
+        underlying: d.underlyingDisease || '', allergy: d.allergy || { status: 'unknown' }, photo: d.photoData || '',
+        visit: d.visitTime ? (lpParseLocal(d.visitTime) || null) : null, visitDept: d.department || '', patientType: d.patientType || '' };
+    }
+    const sh = d.sheet && d.sheet.status === 'ok' ? (d.sheet.row || {}) : null;
+    const his = d.his && d.his.status === 'ok' ? d.his : null;
+    if (!sh && !his) return null;
+    const s = sh || {};
+    return { hn: String(s.hn || '').trim(), an: key, name: s.patientName || '', gender: (his && his.gender) || '', birthDate: (his && his.birthDate) || '',
+      age: String(s.age || '').replace(/\s*ปี\s*/g, ''), weight: s.weight || '', height: s.height || '', room: (his && his.room) || s.room || '',
+      dept: 'IPD', doctor: s.doctor || '', underlying: (his && his.underlyingDisease) || s.diagnosis || '',
+      allergy: (his && his.allergy) || { status: 'unknown' }, photo: (his && his.photoData) || '', patientType: 'IPD', prefetchedAt: d.prefetchedAt || 0 };
+  }
+  function ptAllergy(a) {
+    a = a || {};
+    if (a.status === 'known') {
+      const t = Array.isArray(a.items) && a.items.length ? a.items.map(function (x, i) { return (i + 1) + '. ' + x.generic + (x.symptoms ? ' - ' + x.symptoms : ''); }).join('  ') : (a.drugs || []).join(', ');
+      return { cls: 'known', text: '⚠️ แพ้ยา: ' + (t || 'มีประวัติแพ้ยา (ดูใน HIS)') };
+    }
+    if (a.status === 'nkda') return { cls: 'nkda', text: 'ไม่มีประวัติแพ้ยา (NKDA)' };
+    if (a.status === 'pending') return { cls: 'pending', text: 'รอ Verify แพ้ยาใน HIS — สอบถามผู้ป่วย/ญาติก่อนให้ยา' };
+    return { cls: 'unknown', text: 'ดึงประวัติแพ้ยาจาก HIS ไม่ได้ — สอบถามผู้ป่วย/ญาติก่อนให้ยา' };
+  }
+  function ptDobTh(iso) { const s = lpDobTh(iso); return s; }
+  function ptRender() {
+    const p = PT.data, d = function (x) { return x ? lpEsc(x) : '—'; };
+    if (!p) return;
+    const wh = [p.weight ? p.weight + ' kg' : '', p.height ? p.height + ' cm' : ''].filter(Boolean).join(' / ');
+    const ph = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo || '') ? '<img class="pvph" src="' + p.photo + '" alt="">' : '';
+    const al = ptAllergy(p.allergy);
+    let visit = '';
+    if (PT.mode === 'HN' && p.visit) visit = '<dt>มาล่าสุด</dt><dd>' + lpEsc(lpWhen(p.visit)) + (p.visitDept ? ' · ' + lpEsc(p.visitDept) : '') + '</dd>';
+    const v = document.getElementById('ptView');
+    v.innerHTML = '<div class="pv">' + ph
+      + '<button type="button" class="pv-re" title="ดึงข้อมูลใหม่" onclick="ptFetch(true)">↻</button>'
+      + '<div class="nm">' + d(p.name) + '</div><div class="ids">HN ' + d(p.hn) + ' · AN ' + d(p.an) + '</div>'
+      + '<div class="allergy-line ' + al.cls + '">' + lpEsc(al.text) + '</div><dl>'
+      + '<dt>เพศ</dt><dd>' + d(p.gender) + '</dd><dt>วันเกิด</dt><dd>' + d(ptDobTh(p.birthDate)) + (p.age ? ' (อายุ ' + lpEsc(p.age) + ' ปี)' : '') + '</dd>'
+      + '<dt>น้ำหนัก/ส่วนสูง</dt><dd>' + d(wh) + '</dd><dt>ห้อง</dt><dd>' + d(p.room) + ' · ' + d(p.dept) + '</dd>'
+      + '<dt>แพทย์</dt><dd>' + d(p.doctor) + '</dd><dt>โรคประจำตัว</dt><dd>' + d(p.underlying) + '</dd>' + visit + '</dl></div>';
+    v.hidden = false;
+    if (p.prefetchedAt) ptMsg('ข้อมูล ณ ' + new Date(p.prefetchedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น. (เตรียมไว้ล่วงหน้า) — แตะ ↻ เพื่อดึงข้อมูลสดจาก HIS', '');
+  }
+
+  (function () {
+    const hn = document.getElementById('hn');
+    hn.addEventListener('input', ptOnHnInput);
+    hn.addEventListener('blur', function () { if (PT.mode === 'HN' && ptKey()) ptFetch(false); });
+    hn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ptFetch(false); } });
+    const an3 = document.getElementById('an3');
+    an3.addEventListener('input', ptOnAnInput);
+    an3.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ptFetch(false); } });
+    document.getElementById('anPre').textContent = ptAnPrefixes()[0];
+  })();
+  // ข้อมูลผู้ป่วยจากขั้นตอนที่ 1 → ใช้บนฉลากกรณีระบุวิธีใช้เอง (ชื่อ/วันเกิด/แผนก)
+  function ptAsLabelPt() {
+    const p = PT.data; if (!p) return null;
+    return { hn: p.hn, patientNameTh: p.name, birthDate: p.birthDate, patientType: p.patientType === 'IPD' || p.dept === 'IPD' ? 'IPD' : 'OPD' };
+  }
 
   document.getElementById('boxForm').addEventListener('submit', function (ev) { submitBoxForm(ev, 'box'); });
   document.getElementById('orBoxForm').addEventListener('submit', function (ev) { submitBoxForm(ev, 'or'); });
