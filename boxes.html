@@ -105,7 +105,14 @@
   .btn { display: inline-block; width: 100%; margin-top: 14px; background: var(--green); color: #fff; border-radius: 10px; padding: 12px; font-weight: 600; }
   .btn:disabled { opacity: .6; }
   .err { margin-top: 10px; color: var(--danger); font-size: 14px; }
-  .ldr { padding: 60px 16px; text-align: center; color: var(--muted); }
+  /* (2026-12-03 ผู้ใช้สั่ง) โหลดครั้งแรก = แถบ loading แบบเดียวกับ count.html (โลโก้ + แถบ + %) เต็มหน้า */
+  .ldr { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: calc(100vh - 140px); padding: 34px 0 26px; animation: rise .3s ease; }
+  .ldr svg { width: 180px; height: auto; animation: ldrPulse 1.6s ease-in-out infinite; }
+  .ldr-bar { width: min(260px, 80%); height: 9px; background: #dbe3df; border-radius: 99px; overflow: hidden; }
+  .ldr-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--green), #a27e2c); border-radius: 99px; transition: width .25s ease; }
+  .ldr-pct { font-family: Arial, Arimo, sans-serif; font-weight: 700; font-size: 20px; color: var(--green); }
+  .ldr .sub { margin-top: -4px; color: var(--muted); font-size: 15px; }
+  @keyframes ldrPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .72; transform: scale(.97); } }
   .spin { display: inline-block; width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--green); border-radius: 50%; animation: spin .8s linear infinite; }
 </style>
 </head>
@@ -200,13 +207,17 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
     <button type="button" id="btnRefresh">รีเฟรช</button>
   </div></div>
   <div class="wrap">
+    <div id="main" hidden>
     <div class="tabs" id="tabs"></div>
     <div class="bar">
       <input id="q" type="search" placeholder="ค้นหาชื่อยา / รหัสยา / Lot" autocomplete="off">
       <span class="upd" id="upd"></span>
     </div>
     <div class="sum" id="sum"></div>
-    <div id="out"><div class="ldr"><span class="spin"></span><div>กำลังโหลดข้อมูล…</div></div></div>
+    <div id="out"></div>
+    </div>
+    <div class="ldr" id="ldr" role="status" aria-live="polite"><svg viewBox="0 0 960.55 484.69" aria-hidden="true"><use href="#luxkorLogo"></use></svg>
+      <div class="ldr-bar"><i></i></div><div class="ldr-pct">0%</div><div class="sub">กำลังโหลดรายการยาในกล่อง</div></div>
   </div>
 </div>
 
@@ -304,6 +315,22 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
     var r = (o.refills || [])[o.refills.length - 1];
     return r ? '<span class="tag fill">เติมแล้ว ' + esc(r.at) + '</span>' : '';
   }
+  // ── loader: % เดินตามเวลาโหลดครั้งก่อน (เก็บใน localStorage) ค้างไม่เกิน 95% จนข้อมูลมาจริงแล้วเป็น 100%
+  var LD = { t: 0, ms: 8000 };
+  try { LD.ms = Number(localStorage.getItem('lkh_box_loadms')) || Number(localStorage.getItem('lkh_cnt_loadms')) || 8000; } catch (eL) {}
+  function ldSet(p) { var el = $('ldr'); el.querySelector('.ldr-bar i').style.width = p + '%'; el.querySelector('.ldr-pct').textContent = p + '%'; }
+  setInterval(function () {
+    if ($('ldr').hidden || !LD.t) return;
+    ldSet(Math.min(95, Math.round(100 * (1 - Math.exp(-2.3 * (Date.now() - LD.t) / LD.ms)))));
+  }, 150);
+  function showLoader() { LD.t = Date.now(); ldSet(0); $('main').hidden = true; $('ldr').hidden = false; }
+  function hideLoader() {
+    if ($('ldr').hidden) { $('main').hidden = false; return; }
+    if (LD.t) { var ms = Date.now() - LD.t; LD.ms = Math.round(LD.ms * 0.4 + ms * 0.6); try { localStorage.setItem('lkh_box_loadms', String(LD.ms)); } catch (eS) {} }
+    LD.t = 0; ldSet(100);
+    setTimeout(function () { $('ldr').hidden = true; $('main').hidden = false; S.shown = null; render(); }, 280);
+  }
+
   function render() {
     if (!S.d) return;
     renderTabs();
@@ -355,11 +382,12 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
     fetchPlan(S.pin).then(function (d) {
       S.loading = false; $('btnRefresh').textContent = 'รีเฟรช';
       if (d.status !== 'ok') { logout(d.msg); return; }
-      apply(d); render(); updLabel();
-    }).catch(function () { S.loading = false; $('btnRefresh').textContent = 'รีเฟรช'; S.stale = true; updLabel(); });
+      apply(d); render(); updLabel(); hideLoader();
+    }).catch(function () { S.loading = false; $('btnRefresh').textContent = 'รีเฟรช'; S.stale = true; updLabel(); if (!S.d) { $('ldr').querySelector('.sub').textContent = 'เชื่อมต่อไม่ได้ กำลังลองใหม่…'; setTimeout(function () { refresh(true); }, 5000); } });
   }
-  function enter() { $('login').hidden = true; $('app').hidden = false; render(); updLabel(); }
+  function enter() { $('login').hidden = true; $('app').hidden = false; if (S.d) { $('ldr').hidden = true; $('main').hidden = false; } else showLoader(); render(); updLabel(); }
   function logout(msg) {
+    $('ldr').hidden = true; LD.t = 0;
     S.pin = ''; S.d = null; save(K_CACHE, null);
     $('app').hidden = true; $('login').hidden = false;
     if (msg) { $('loginErr').textContent = msg; $('loginErr').hidden = false; }
@@ -388,8 +416,8 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
     var u = load(K_USER, null), c = load(K_CACHE, null);
     if (!u || !u.pin) { $('login').hidden = false; return; }   // ใช้ login เดียวกับหน้านับ Stock
     S.pin = u.pin;
-    if (c && c.d) { S.d = c.d; S.at = c.at; S.stale = true; enter(); }
-    else { $('app').hidden = false; }
+    if (c && c.d) { S.d = c.d; S.at = c.at; S.stale = true; }
+    enter();
     refresh(true);
   })();
 })();
