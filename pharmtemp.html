@@ -268,9 +268,11 @@
 <div class="toast" id="toast"></div>
 <div id="printArea"></div>
 
+<script src="lkh-mirror.js"></script>
 <script>
   const PDF_MODE = new URLSearchParams(location.search).get('pdf') === '1';
   const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzuBl87e9Xc61jtFItkslSeJMsIMt8LaJQ4gmLO6_JxaarnCA5m2EecnqNIjNbwSaKP/exec";
+  const LKH = LKHMirror(WEBAPP_URL);   // (2026-12-04) อ่านข้อมูลอ้างอิงจากสำเนาในเครื่องก่อน (PC ห้องยา) → Google ; ดู lkh-mirror.js
   const ROOM = 'ห้องยา';
   const TH_MONTH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
   let DATA = null, fridges = [], cabinets = [], chartSel = 'roomT';
@@ -392,7 +394,7 @@
       document.getElementById('probList').textContent = 'กำลังโหลด...';
       document.getElementById('chartTitle').textContent = monthLabel(m);
     }
-    return fetch(WEBAPP_URL + '?action=getPharmTemp&month=' + m + '&_=' + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
+    return LKH.get(WEBAPP_URL + '?action=getPharmTemp&month=' + m + '&_=' + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
       if (d.status === 'err') throw new Error(d.msg);
       MONTH_CACHE[d.month] = d;
       if (d.month !== document.getElementById('chartMonth').value) return; // คำตอบของเดือนที่เปลี่ยนไปแล้ว (โหลดซ้อนกัน)
@@ -412,7 +414,7 @@
   }
 
   function loadNames() {
-    fetch(WEBAPP_URL + '?action=getStoreRoster').then(function (r) { return r.json(); }).then(function (d) {
+    LKH.get(WEBAPP_URL + '?action=getStoreRoster').then(function (r) { return r.json(); }).then(function (d) {
       const names = (d.items || []).map(function (x) { return x.name; });
       document.getElementById('nameList').innerHTML = names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
     }).catch(function () {});
@@ -442,6 +444,7 @@
     lsSet('lkh_pharmtemp_name', name);
     const btn = document.getElementById('saveBtn'); btn.disabled = true;
     document.getElementById('busy').classList.add('on');
+    LKH.wrote();   // หลังบันทึก 90 วิ อ่านจาก Google (สำเนาตามหลัง)
     fetch(WEBAPP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'addPharmTemp', name: name, roomTemp: roomTemp.value, roomRh: roomRh.value, fridges: fr, cabinets: cb,
         problem: document.getElementById('problem').value, fixAction: document.getElementById('action').value }) })

@@ -436,8 +436,10 @@ var l=gl();if(l&&Date.now()-l>LIM)clr();touch();
 function chk(){if(Date.now()-gl()>LIM){clr();touch();location.reload()}}
 setInterval(chk,30000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()});
 })();</script>
+<script src="lkh-mirror.js"></script>
 <script>
 const GAS_URL = "https://script.google.com/macros/s/AKfycbzuBl87e9Xc61jtFItkslSeJMsIMt8LaJQ4gmLO6_JxaarnCA5m2EecnqNIjNbwSaKP/exec";
+const LKH = LKHMirror(GAS_URL);   // (2026-12-04) อ่านข้อมูลอ้างอิงจากสำเนาในเครื่องก่อน (PC ห้องยา) → Google ; ดู lkh-mirror.js
 const SETTINGS_PIN = "2580";
 let BRIDGE_URL = localStorage.getItem('stk_bridge_url') || 'http://localhost:8765';
 
@@ -532,7 +534,7 @@ function onTradeNameInput(e){
   clearTimeout(searchDebounce);
   if (q.length < 2){ box.classList.remove('show'); return; }
   searchDebounce = setTimeout(() => {
-    fetch(GAS_URL + '?action=getExtendedFormulary&q=' + encodeURIComponent(q))
+    LKH.get(GAS_URL + '?action=getExtendedFormulary&q=' + encodeURIComponent(q))
       .then(r => r.json())
       .then(res => {
         const items = res.items || [];
@@ -565,7 +567,7 @@ document.addEventListener('click', e => {
    OffHours_Access_WebApp
    ══════════════════════════════════════════════════════════════ */
 function loadDoctorList(){
-  fetch(GAS_URL + '?action=getDoctorList').then(r => r.json()).then(res => {
+  LKH.get(GAS_URL + '?action=getDoctorList').then(r => r.json()).then(res => {
     doctorList = (res.items || []).map(it => it.name);
     const sel = document.getElementById('fDoctorSelect');
     sel.innerHTML = '<option value="">-- เลือกจากรายชื่อ --</option>' +

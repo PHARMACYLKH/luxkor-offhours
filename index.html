@@ -971,9 +971,11 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="lkh-mirror.js"></script>
 <script>
   // ⚠️ ต้องอัปเดต URL นี้ทุกครั้งที่ deploy เวอร์ชันใหม่ของ GAS webapp (ถ้า deploy ID เปลี่ยน)
   const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzuBl87e9Xc61jtFItkslSeJMsIMt8LaJQ4gmLO6_JxaarnCA5m2EecnqNIjNbwSaKP/exec";
+  const LKH = LKHMirror(WEBAPP_URL);   // (2026-12-04) อ่านข้อมูลอ้างอิงจากสำเนาในเครื่องก่อน (PC ห้องยา) → Google ; ดู lkh-mirror.js
 
   let currentTier = null;
   let isStat = false;
@@ -1197,7 +1199,7 @@
 
   function searchDrugs(rowId, q, local) {
     if (!local) document.getElementById('drugSpinner_' + rowId).style.display = 'block';
-    fetch(WEBAPP_URL + '?action=getExtendedFormulary&q=' + encodeURIComponent(q))
+    LKH.get(WEBAPP_URL + '?action=getExtendedFormulary&q=' + encodeURIComponent(q))
       .then(function (r) { return r.json(); })
       .then(function (data) {
         const input = document.getElementById('drugName_' + rowId);
@@ -1257,7 +1259,7 @@
     if (boxDrugs || boxDrugsLoading) return;
     boxDrugsLoading = true;
     const left = tries === undefined ? 2 : tries;
-    fetch(WEBAPP_URL + '?action=getOffHoursBoxDrugs')
+    LKH.get(WEBAPP_URL + '?action=getOffHoursBoxDrugs')
       .then(function (r) { return r.json(); })
       .then(function (d) { if (d.status === 'ok' && d.boxes) { boxDrugs = d.boxes; refreshBoxChecks(); } })
       .catch(function () {})
@@ -1443,11 +1445,11 @@
     const splashStart = Date.now();
     loadBoxDrugs();
     // รายชื่อพยาบาล/แพทย์มีไม่กี่สิบคน โหลดครั้งเดียวเก็บไว้กรองฝั่ง browser (ดู onStaffInput/onDoctorInput)
-    const staffPromise = fetch(WEBAPP_URL + '?action=getNursingStaff')
+    const staffPromise = LKH.get(WEBAPP_URL + '?action=getNursingStaff')
       .then(function (r) { return r.json(); })
       .then(function (data) { staffItems = data.items || []; })
       .catch(function () {});
-    const doctorPromise = fetch(WEBAPP_URL + '?action=getDoctorList')
+    const doctorPromise = LKH.get(WEBAPP_URL + '?action=getDoctorList')
       .then(function (r) { return r.json(); })
       .then(function (data) { doctorItems = data.items || []; })
       .catch(function () {});
@@ -1624,7 +1626,7 @@
   function boxLabel(b) { return String(b).replace(/^(\d)([AB])$/, '$1-$2'); }
   function loadOrBoxDrugs() {
     if (orBoxDrugs) return;
-    fetch(WEBAPP_URL + '?action=getOrBoxDrugs')
+    LKH.get(WEBAPP_URL + '?action=getOrBoxDrugs')
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d.boxes) return;
@@ -1953,7 +1955,7 @@
   function ovLoadLots() {
     if (ovLots || ovLotsBusy) return;
     ovLotsBusy = true;
-    fetch(WEBAPP_URL + '?action=getOrRefillLots').then(function (r) { return r.json(); })
+    LKH.get(WEBAPP_URL + '?action=getOrRefillLots').then(function (r) { return r.json(); })
       .then(function (res) { if (res.status === 'ok') { ovLots = res.lots || {}; if (ovCur) ovRefresh(); } })
       .catch(function () {}).finally(function () { ovLotsBusy = false; });
   }

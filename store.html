@@ -641,9 +641,11 @@ var l=gl();if(l&&Date.now()-l>LIM)clr();touch();
 function chk(){if(Date.now()-gl()>LIM){clr();touch();location.reload()}}
 setInterval(chk,30000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()});
 })();</script>
+<script src="lkh-mirror.js"></script>
 <script>
   // ⚠️ URL เดียวกับหน้า index.html (deployment ID คงที่ — ห้ามสร้าง deployment ใหม่)
   const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzuBl87e9Xc61jtFItkslSeJMsIMt8LaJQ4gmLO6_JxaarnCA5m2EecnqNIjNbwSaKP/exec";
+  const LKH = LKHMirror(WEBAPP_URL);   // (2026-12-04) อ่านข้อมูลอ้างอิงจากสำเนาในเครื่องก่อน (PC ห้องยา) → Google ; ดู lkh-mirror.js
   const VISITOR = '__visitor__';
   // วัตถุประสงค์ — ข้อความต้องตรงกับ STORE_PURPOSES / STORE_P_* ใน Code.js
   const P_NORMAL = 'เบิกเวชภัณฑ์ตามใบเบิกปกติ', P_URGENT = 'เบิกด่วนตามคำสั่งแพทย์/พยาบาล', P_RECEIVE = 'รับสินค้าเข้าคลัง';
@@ -729,7 +731,7 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
 
   // ── โหลดข้อมูล ──
   function loadRoster() {
-    return fetch(WEBAPP_URL + '?action=getStoreRoster').then(function (r) { return r.json(); })
+    return LKH.get(WEBAPP_URL + '?action=getStoreRoster').then(function (r) { return r.json(); })
       .then(function (d) { roster = d.items || []; populateNames(); })
       .catch(function () { document.getElementById('inName').innerHTML = '<option value="">— โหลดรายชื่อไม่สำเร็จ ลองรีเฟรช —</option>'; });
   }
@@ -746,7 +748,7 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
   }
   // รายชื่อพยาน: พยาบาล/ผู้ช่วยพยาบาล/manager (Staff_Nursing) + ผู้ช่วยเภสัชกรในทะเบียน — พิมพ์ชื่อเองได้ถ้าไม่พบ
   function loadWitnessNames() {
-    fetch(WEBAPP_URL + '?action=getNursingStaff').then(function (r) { return r.json(); })
+    LKH.get(WEBAPP_URL + '?action=getNursingStaff').then(function (r) { return r.json(); })
       .then(function (d) { staffNames = (d.items || []).map(function (s) { return s.name; }); fillWitnessList(); })
       .catch(function () { fillWitnessList(); });
   }
@@ -903,7 +905,7 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
   function loadSupplyItems() {
     if (supplyItems || supplyLoading) return supplyLoading || Promise.resolve(supplyItems);
     const get = function () {
-      return fetch(WEBAPP_URL + '?action=getStoreSupplyItems').then(function (r) { return r.json(); })
+      return LKH.get(WEBAPP_URL + '?action=getStoreSupplyItems').then(function (r) { return r.json(); })
         .then(function (d) { if (!d || !Array.isArray(d.items)) throw new Error('bad'); return d.items; });
     };
     // GAS ตอบพลาดได้บ้างตอนมีหลาย request พร้อมกัน (โหลดรายชื่อ/สถานะ) — ลองซ้ำอัตโนมัติอีก 1 ครั้ง
@@ -1103,7 +1105,7 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
   function loadVendors() {
     if (vendors) return Promise.resolve(vendors);
     if (!vendorLoading) {
-      vendorLoading = fetch(WEBAPP_URL + '?action=getVendors').then(function (r) { return r.json(); })
+      vendorLoading = LKH.get(WEBAPP_URL + '?action=getVendors').then(function (r) { return r.json(); })
         .then(function (d) { vendors = d.vendors || []; return vendors; })
         .catch(function () { return []; })
         .finally(function () { vendorLoading = null; });
