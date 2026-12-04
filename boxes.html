@@ -229,11 +229,13 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
   </div>
 </div>
 
+<script src="lkh-mirror.js"></script>
 <script>
 (function () {
   'use strict';
   // ใช้ endpoint เดียวกับ count.html (getStockCountPlan — อ่านอย่างเดียว, cache ฝั่ง GAS 20 วินาที) → ยอดตรงกับที่นับ Stock เสมอ
   var WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzuBl87e9Xc61jtFItkslSeJMsIMt8LaJQ4gmLO6_JxaarnCA5m2EecnqNIjNbwSaKP/exec";
+  const LKH = LKHMirror(WEBAPP_URL);   // (2026-12-04) อ่านข้อมูลอ้างอิงจากสำเนาในเครื่องก่อน (PC ห้องยา) → Google ; ดู lkh-mirror.js
   var K_USER = 'lkh_count_user_v2', K_CACHE = 'lkh_box_view_v1';
   var POLL_MS = 60000, NEAR_DAYS = 180;
   // ชื่อกล่องในระบบ (BOX_NAMES ใน Code.js) → ชื่อที่แสดง
@@ -383,7 +385,7 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
     $('upd').innerHTML = (S.stale ? '⚠ ใช้ข้อมูลล่าสุดในเครื่อง · ' : '<span class="live"></span>') + 'อัปเดต ' + t.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' · รีเฟรชอัตโนมัติทุก 1 นาที';
   }
 
-  function fetchPlan(pin) { return fetch(WEBAPP_URL + '?action=getStockCountPlan&pin=' + encodeURIComponent(pin)).then(function (r) { return r.json(); }); }
+  function fetchPlan(pin) { return LKH.get(WEBAPP_URL + '?action=getStockCountPlan&pin=' + encodeURIComponent(pin)).then(function (r) { return r.json(); }); }
   function apply(d) {
     S.d = { drugs: (d.drugs || []).map(function (x) { return { c: x.c, n: x.n, u: x.u, slot: x.slot }; }), boxes: d.boxes || [], boxItems: d.boxItems || [], orBox: d.orBox || {} };
     S.at = Date.now(); S.stale = false;

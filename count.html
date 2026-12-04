@@ -341,10 +341,12 @@ var l=gl();if(l&&Date.now()-l>LIM)clr();touch();
 function chk(){if(Date.now()-gl()>LIM){clr();touch();location.reload()}}
 setInterval(chk,30000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()});
 })();</script>
+<script src="lkh-mirror.js"></script>
 <script>
 (function () {
   'use strict';
   var WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzuBl87e9Xc61jtFItkslSeJMsIMt8LaJQ4gmLO6_JxaarnCA5m2EecnqNIjNbwSaKP/exec";
+  const LKH = LKHMirror(WEBAPP_URL);   // (2026-12-04) อ่านข้อมูลอ้างอิงจากสำเนาในเครื่องก่อน (PC ห้องยา) → Google ; ดู lkh-mirror.js
   var K_PLAN = 'lkh_count_plan_v1', K_USER = 'lkh_count_user_v2', K_QUEUE = 'lkh_count_queue_v1', K_LOC = 'lkh_count_loc_v1';
   var UNKNOWN = 'ยังไม่มีตำแหน่ง';
 
@@ -378,6 +380,7 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
   }
 
   function post(payload) {
+    LKH.wrote();   // (2026-12-04) หลังบันทึก 90 วิ อ่านจาก Google — กันเห็นยอดก่อนบันทึกแล้วนับซ้ำ
     return fetch(WEBAPP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
       .then(function (r) { return r.json(); });
   }
@@ -392,7 +395,7 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
   function rowsOf(code) { return allRows().filter(function (r) { return r.c === code; }); }
 
   function fetchPlan(pin) {
-    return fetch(WEBAPP_URL + '?action=getStockCountPlan&pin=' + encodeURIComponent(pin)).then(function (r) { return r.json(); });
+    return LKH.get(WEBAPP_URL + '?action=getStockCountPlan&pin=' + encodeURIComponent(pin)).then(function (r) { return r.json(); });
   }
   function applyPlan(d) {
     S.drugs = d.drugs; S.rows = d.rows; S.off = d.off || []; S.expInv = d.expInv || {}; S.byCode = {};
@@ -614,7 +617,7 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
     else { var k = v.indexOf('.'); if (k >= 0) v = v.slice(0, k + 1) + v.slice(k + 1).replace(/\./g, ''); }
     if (v !== t.value) t.value = v;
   }, true);
-  function getJson(q) { return fetch(WEBAPP_URL + '?action=' + q + '&pin=' + encodeURIComponent(S.pin) + (S.dTest ? '&test=1' : '')).then(function (r) { return r.json(); }); }
+  function getJson(q) { return LKH.get(WEBAPP_URL + '?action=' + q + '&pin=' + encodeURIComponent(S.pin) + (S.dTest ? '&test=1' : '')).then(function (r) { return r.json(); }); }
   function loadDaily() {
     if (!dailyOn() || !S.pin) return Promise.resolve();
     if (!S.daily) ldStart();
