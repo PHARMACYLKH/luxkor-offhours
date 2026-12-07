@@ -672,7 +672,7 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',function(){i
       $('dres').innerHTML = '<div class="grid">' +
         (expCodes.length ? '<button type="button" class="tile exp" data-group="EXP"><b>EXP</b><span>' + expCodes.length + ' รายการ</span></button>' : '') + nearTile() +
         (S.pharm ? '<button type="button" class="tile gold small" data-group="REVIEW"><b>รอตรวจ</b><span>' + ((S.daily && S.daily.review) || 0) + ' รายการ</span></button>' +
-        '<button type="button" class="tile small" data-group="FOLLOW"><b>สอบสวนต่อ</b><span>' + ((S.daily && S.daily.followup) || 0) + ' รายการ</span></button><button type="button" class="tile small" data-group="STOCK"><b>ยอดคงเหลือ</b><span>ดูยอด</span></button>' : '') +
+        '<button type="button" class="tile small" data-group="FOLLOW"><b>สอบสวนต่อ</b><span>' + ((S.daily && S.daily.followup) || 0) + ' รายการ</span></button>' : '') +
         dailyGroups().map(function (g) {
           var d = g.list.filter(function (x) { return x.done; }).length, ok = d === g.list.length;
           return '<button type="button" class="tile' + (ok ? ' done' : '') + (g.k.length > 3 ? ' small' : '') + '" data-group="D:' + esc(g.k) + '"><b>' + esc(g.k) + '</b><span>' + d + '/' + g.list.length + '</span></button>';
