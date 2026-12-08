@@ -24,6 +24,8 @@
           animation:fade .35s ease; }
   @keyframes fade { from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none} }
   .stage { position:absolute; left:0; top:0; width:2480px; height:1748px; transform-origin:0 0; transform:scale(0.3200363); }
+  /* บนจอแสดง 125% ให้อ่านง่าย — ตอนพิมพ์กลับเป็น A5 จริง 100% */
+  @media screen { .page { width:262.5mm; height:185mm; } .stage { transform:scale(0.4000454); } }
   .stage > * { position:absolute; }
 
   .logo { left:190px; top:124px; width:222px; height:auto; }
@@ -69,7 +71,8 @@
     @page { size:A5 landscape; margin:0; }
     html,body { background:#fff; }
     .toolbar, .noprint { display:none !important; }
-    .page { margin:0; box-shadow:none; animation:none; }
+    .page { margin:0; box-shadow:none; animation:none; width:210mm; height:148mm; }
+    .stage { transform:scale(0.3200363); }
     .f, .f:focus, .f:hover { background:transparent !important; }
     * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   }
