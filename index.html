@@ -1600,7 +1600,8 @@
            openPrefix: 'boxOpen', submit: 'boxSubmitBtn', input: 'box', action: '', open: [] },
     or:  { group: 'or', form: 'orBoxForm', staff: 'orBoxStaff', outBtn: 'orBoxOutBtn', inBtn: 'orBoxInBtn',
            openPrefix: 'orBoxOpen', submit: 'orBoxSubmitBtn', input: 'orbox', action: '', open: [],
-           deptFilter: 'ห้องผ่าตัด' } // เฉพาะหัวหน้าห้องผ่าตัด/ผู้ช่วยห้องผ่าตัด (server ตรวจซ้ำ)
+           deptFilter: 'ห้องผ่าตัด',   // เฉพาะหัวหน้าห้องผ่าตัด/ผู้ช่วยห้องผ่าตัด (server ตรวจซ้ำ)
+           extraIds: ['68002'] }       // (2026-12-18 ผู้ใช้สั่ง) + รชิตา ศิริมนทกาน — ต้องตรงกับ staffExtra ใน Code.js
   };
   function setBoxAction(a, k) {
     k = k || 'box';
@@ -1786,7 +1787,8 @@
     // เรียงตามลำดับในชีต (รหัสพนักงาน) ไม่กรองตามตำแหน่ง — เพิ่ม/ลดคนให้แก้ที่ชีตอย่างเดียว
     Object.keys(BOX_FORMS).forEach(function (k) {
       const dept = BOX_FORMS[k].deptFilter;
-      const list = staffItems.filter(function (s) { return !dept || (s.department || '').indexOf(dept) > -1; });
+      const extra = BOX_FORMS[k].extraIds || [];
+      const list = staffItems.filter(function (s) { return !dept || (s.department || '').indexOf(dept) > -1 || extra.indexOf(String(s.username || '')) > -1; });
       const sel = document.getElementById(BOX_FORMS[k].staff);
       if (!sel) return;   // กันหน้า splash ค้างถ้าฟอร์มกล่องใดไม่มีในหน้า
       sel.innerHTML = '<option value="">' + (list.length ? '— เลือกชื่อ —' : '— โหลดรายชื่อไม่สำเร็จ ลองรีเฟรช —') + '</option>';
